@@ -18,6 +18,7 @@ const DriveSync = (() => {
     let gisPromise = null;
     let running = null;
     let timer = null;
+    let autoTried = false;
 
     const clientId = () => (window.GOOGLE_CLIENT_ID || '').trim();
 
@@ -53,6 +54,7 @@ const DriveSync = (() => {
                 if (!google.accounts.oauth2.hasGrantedAllScopes(res, SCOPE)) { setStatus('error', 'Drive-Zugriff wurde nicht erlaubt'); return; }
                 localStorage.setItem(KEY_TOKEN, JSON.stringify({ value: res.access_token, expires: Date.now() + (res.expires_in - 60) * 1000 }));
                 patchState({ connected: true });
+                autoTried = false;
                 sync();
             },
             error_callback: () => setStatus('error', 'Anmeldefenster wurde geschlossen')
@@ -197,6 +199,17 @@ const DriveSync = (() => {
         else signIn();
     }
 
+    // Anmeldung abgelaufen: beim ersten Antippen erneuern (das Fenster braucht einen Klick).
+    // Höchstens ein Versuch bis zur nächsten erfolgreichen Anmeldung, damit ein Abbruch nicht nervt.
+    function renewOnTap(event) {
+        if (autoTried || !loadState().connected || getToken() || !navigator.onLine) return;
+        if (!window.google?.accounts?.oauth2) { loadGis().catch(() => {}); return; }
+        // Wolke und Drive-Buttons melden selbst an; Links und Dateiauswahl öffnen eigene Fenster.
+        if (event.target.closest('#sync-button, #sync-connect-label, #sync-disconnect, a, label, input[type=file]')) return;
+        autoTried = true;
+        signIn();
+    }
+
     function downloadBackup() {
         downloadFile(localStorage.getItem(KEY_BACKUP), 'elektroinventar-konflikt-backup.json', 'application/json');
     }
@@ -207,6 +220,7 @@ const DriveSync = (() => {
         if (clientId()) loadGis().catch(() => {});
         sync();
         window.addEventListener('online', sync);
+        document.addEventListener('click', renewOnTap, true);
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
         if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
     }
