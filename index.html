@@ -751,11 +751,6 @@
                 { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 50mA' },
               ],
               packages: ['6×6mm', '12×12mm', 'Frontmontage', 'Print', 'SMD'] },
-            { name: 'Test EleLa', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-              fields: [
-                { key: 'custom', label: 'Wert / Spezifikation', placeholder: 'Freier Wert / Beschreibung' },
-              ],
-              packages: [] },
             { name: 'Transistor', dot: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
               fields: [
                 { key: 'type', label: 'Typ', options: ['NPN', 'PNP', 'N-Kanal MOSFET', 'P-Kanal MOSFET', 'JFET', 'IGBT', 'Darlington', 'Triac', 'Thyristor'] },
@@ -795,7 +790,7 @@
         // Frühere Kategorienamen, damit vorhandene Bauteile und Bauformen erhalten bleiben.
         const RENAMED_CATEGORIES = {
             'Widerstände': 'Widerstand', 'LEDs': 'Opto', 'Kondensatoren': 'Kondensator', 'Dioden': 'Diode',
-            'Transistoren/ICs': 'Transistor', 'ICs / Mikrocontroller': 'IC', 'Stecker/Kabel': 'Stecker', 'Sensoren': 'Module'
+            'Transistoren/ICs': 'Transistor', 'ICs / Mikrocontroller': 'IC', 'Stecker/Kabel': 'Stecker', 'Sensoren': 'Module', 'Test EleLa': 'Sonstiges'
         };
 
         // Startzustand: ein leeres Magazin
