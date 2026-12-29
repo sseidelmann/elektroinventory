@@ -204,11 +204,7 @@
 
                 <!-- Legende -->
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>LEDs</span>
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Widerstände</span>
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Transistoren/ICs</span>
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-violet-500"></span>Kondensatoren</span>
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Dioden</span>
+                    <span id="cabinet-legend" class="contents"></span>
                     <span class="flex items-center gap-1 ml-auto"><span class="w-2.5 h-2.5 rounded border-2 border-amber-500"></span>Nachkauf nötig</span>
                 </div>
 
@@ -456,7 +452,7 @@
                     <div class="flex items-center justify-between">
                         <div class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-brand-500"></i>
-                            Technische Werte (<span id="dynamic-spec-cat-label">Widerstände</span>)
+                            Technische Werte (<span id="dynamic-spec-cat-label">Widerstand</span>)
                         </div>
                         <span class="text-[10px] font-medium text-slate-400">Live-Vorschau ↓</span>
                     </div>
@@ -608,17 +604,199 @@
         const STORAGE_KEY_THEME = 'elektroinventar_theme_v2';
         const STORAGE_KEY_PACKAGES = 'elektroinventar_packages_v1';
 
+        // Je Kategorie: Farbe, Felder der Eingabemaske und Standard-Bauformen.
         const CATEGORIES = [
-            { name: 'Widerstände', dot: 'bg-sky-500', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' },
-            { name: 'LEDs', dot: 'bg-amber-400', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
-            { name: 'Kondensatoren', dot: 'bg-violet-500', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
-            { name: 'Transistoren/ICs', dot: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
-            { name: 'ICs / Mikrocontroller', dot: 'bg-cyan-500', badge: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300' },
-            { name: 'Dioden', dot: 'bg-rose-500', badge: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
-            { name: 'Stecker/Kabel', dot: 'bg-orange-500', badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300' },
-            { name: 'Sensoren', dot: 'bg-teal-500', badge: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' },
-            { name: 'Sonstiges', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' }
+            { name: 'Batterie', dot: 'bg-lime-500', badge: 'bg-lime-100 text-lime-700 dark:bg-lime-900/40 dark:text-lime-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['Alkali', 'Lithium', 'NiMH', 'Li-Ion', 'LiPo', 'Blei', 'Knopfzelle'] },
+                { key: 'voltage', label: 'Spannung', placeholder: 'z.B. 1.5V' },
+                { key: 'capacity', label: 'Kapazität', placeholder: 'z.B. 2000mAh' },
+                { key: 'rechargeable', label: 'Aufladbar', options: ['Akku', 'Einweg'] },
+              ],
+              packages: ['AA', 'AAA', 'C', 'D', '9V-Block', '18650', 'CR2032', 'CR2025', 'LR44'] },
+            { name: 'Diode', dot: 'bg-rose-500', badge: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['Gleichrichter', 'Schottky', 'Zener', 'TVS', 'Signal', 'Brückengleichrichter'] },
+                { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 100', suffix: 'V' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 1A / 200mA' },
+              ],
+              packages: ['DO-35', 'DO-41', 'DO-201', 'SOD-123', 'SOD-323', 'SMA', 'SMB', 'TO-220'] },
+            { name: 'Gehäuse', dot: 'bg-stone-500', badge: 'bg-stone-100 text-stone-700 dark:bg-stone-900/40 dark:text-stone-300',
+              fields: [
+                { key: 'material', label: 'Material', options: ['Kunststoff', 'Aluminium', 'Stahl', 'Holz'] },
+                { key: 'dimensions', label: 'Maße L×B×H', placeholder: 'z.B. 100×60×25 mm' },
+                { key: 'ip', label: 'Schutzart', placeholder: 'z.B. IP65' },
+              ],
+              packages: ['Kunststoffgehäuse', 'Alugehäuse', 'Hutschienengehäuse', 'Eurocard', 'Handgehäuse'] },
+            { name: 'IC', dot: 'bg-cyan-500', badge: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
+              fields: [
+                { key: 'type', label: 'Art', placeholder: 'z.B. Mikrocontroller', suggestions: ['Mikrocontroller', 'Operationsverstärker', 'Spannungsregler', 'Logik', 'Timer', 'Speicher', 'Treiber', 'Wandler'] },
+                { key: 'supplyV', label: 'Versorgungsspannung', placeholder: 'z.B. 3.3-5V' },
+                { key: 'desc', label: 'Funktion / Beschreibung', placeholder: 'z.B. Timer, OpAmp' },
+              ],
+              packages: ['DIP-8', 'DIP-14', 'DIP-16', 'DIP-28', 'SOIC-8', 'SOIC-16', 'TSSOP', 'TQFP-32', 'QFN', 'TO-220'] },
+            { name: 'Kabel', dot: 'bg-orange-500', badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['Litze', 'Volladrig', 'Flachbandkabel', 'Koaxial', 'Mantelleitung', 'Konfektioniert'] },
+                { key: 'cores', label: 'Adern', placeholder: 'z.B. 3' },
+                { key: 'cross', label: 'Querschnitt', placeholder: 'z.B. 0.75', suffix: 'mm²' },
+                { key: 'length', label: 'Länge', placeholder: 'z.B. 2m' },
+                { key: 'color', label: 'Farbe', placeholder: 'z.B. schwarz' },
+              ],
+              packages: ['Meterware', 'Rolle', 'Patchkabel', 'Jumperkabel', 'USB-Kabel'] },
+            { name: 'Kondensator', dot: 'bg-violet-500', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300',
+              fields: [
+                { key: 'value', label: 'Kapazität', placeholder: 'z.B. 100', units: ['pF', 'nF', 'µF', 'mF', 'F'], unit: 'µF' },
+                { key: 'voltage', label: 'Spannungsfestigkeit', placeholder: 'z.B. 25V', suggestions: ['6.3V', '10V', '16V', '25V', '35V', '50V', '63V', '100V', '250V', '400V'] },
+                { key: 'capType', label: 'Typ / Dielektrikum', options: ['Keramik/MLCC', 'Elko', 'Tantal', 'Folie'] },
+              ],
+              packages: ['THT Radial', 'THT Axial', '0402', '0603', '0805', '1206', 'SMD Elko'] },
+            { name: 'Kühlkörper', dot: 'bg-zinc-500', badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-900/40 dark:text-zinc-300',
+              fields: [
+                { key: 'rth', label: 'Wärmewiderstand', placeholder: 'z.B. 12', suffix: 'K/W' },
+                { key: 'dimensions', label: 'Maße L×B×H', placeholder: 'z.B. 40×40×10 mm' },
+                { key: 'suitable', label: 'Passend für', placeholder: 'z.B. TO-220' },
+              ],
+              packages: ['TO-220', 'TO-247', 'DIP', 'Aufklebbar', 'Profil', 'Lüfterkühler'] },
+            { name: 'Lautsprecher', dot: 'bg-fuchsia-500', badge: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/40 dark:text-fuchsia-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['Breitband', 'Tieftöner', 'Hochtöner', 'Piezo', 'Summer', 'Mikrofon'] },
+                { key: 'impedance', label: 'Impedanz', placeholder: 'z.B. 8', suffix: 'Ω' },
+                { key: 'power', label: 'Leistung', placeholder: 'z.B. 0.5W' },
+                { key: 'diameter', label: 'Durchmesser', placeholder: 'z.B. 40', suffix: 'mm' },
+              ],
+              packages: ['Rund', 'Oval', 'Print', 'Mit Gehäuse'] },
+            { name: 'Mechanik', dot: 'bg-indigo-500', badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+              fields: [
+                { key: 'type', label: 'Art', placeholder: 'z.B. Abstandsbolzen', suggestions: ['Abstandsbolzen', 'Lager', 'Zahnrad', 'Welle', 'Motor', 'Servo', 'Knopf', 'Griff', 'Fuß'] },
+                { key: 'dimensions', label: 'Maße', placeholder: 'z.B. M3×10' },
+                { key: 'material', label: 'Material', placeholder: 'z.B. Messing' },
+              ],
+              packages: ['M2', 'M2,5', 'M3', 'M4', 'M5'] },
+            { name: 'Module', dot: 'bg-teal-500', badge: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
+              fields: [
+                { key: 'type', label: 'Art', placeholder: 'z.B. Sensor', suggestions: ['Mikrocontroller-Board', 'Sensor', 'Display', 'Funk', 'Relais', 'Spannungsversorgung', 'Motortreiber'] },
+                { key: 'supplyV', label: 'Versorgungsspannung', placeholder: 'z.B. 3.3-5V' },
+                { key: 'interface', label: 'Schnittstelle', placeholder: 'z.B. I²C', suggestions: ['I²C', 'SPI', 'UART', 'Digital', 'Analog', 'USB', 'WLAN', 'Bluetooth'] },
+                { key: 'custom', label: 'Beschreibung', placeholder: 'z.B. Temperatur und Feuchte' },
+              ],
+              packages: ['Modul/Board', 'Breakout', 'Shield', 'HAT'] },
+            { name: 'Opto', dot: 'bg-amber-400', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['LED', 'LED-Anzeige', 'Display', 'Optokoppler', 'Fotodiode', 'Fototransistor', 'LDR', 'Laser'] },
+                { key: 'color', label: 'Farbe', options: ['Rot', 'Grün', 'Blau', 'Gelb', 'Warmweiß', 'Kaltweiß', 'RGB', 'IR', 'UV'] },
+                { key: 'vf', label: 'Flussspannung Vf', placeholder: 'z.B. 2.0', suffix: 'V' },
+                { key: 'if_ma', label: 'Strom If', placeholder: 'z.B. 20', suffix: 'mA' },
+              ],
+              packages: ['3mm', '5mm', '10mm', '0603', '0805', '1206', 'WS2812B/5050', 'DIP-4', 'DIP-6', '7-Segment'] },
+            { name: 'Platine', dot: 'bg-green-500', badge: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['Lochraster', 'Streifenraster', 'Punktraster', 'Fotobeschichtet', 'Breadboard', 'Eigene PCB'] },
+                { key: 'dimensions', label: 'Maße', placeholder: 'z.B. 100×160 mm' },
+                { key: 'pitch', label: 'Raster', placeholder: 'z.B. 2.54', suffix: 'mm' },
+              ],
+              packages: ['Eurokarte 100×160', '50×70', '30×70', 'Breadboard 830', 'Breadboard 400'] },
+            { name: 'Quarz', dot: 'bg-pink-500', badge: 'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['Quarz', 'Oszillator', 'Resonator', 'Uhrenquarz'] },
+                { key: 'value', label: 'Frequenz', placeholder: 'z.B. 16', units: ['kHz', 'MHz'], unit: 'MHz' },
+                { key: 'loadC', label: 'Lastkapazität', placeholder: 'z.B. 18', suffix: 'pF' },
+              ],
+              packages: ['HC-49/U', 'HC-49/S', 'Zylinder 3×8', 'SMD 3225', 'DIL-8', 'DIL-14'] },
+            { name: 'Schalter', dot: 'bg-blue-500', badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['Kippschalter', 'Wippschalter', 'Schiebeschalter', 'Drehschalter', 'DIP-Schalter', 'Schlüsselschalter', 'Mikroschalter'] },
+                { key: 'contacts', label: 'Kontakte', placeholder: 'z.B. 1× UM', suggestions: ['1× EIN', '1× UM', '2× EIN', '2× UM'] },
+                { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 250', suffix: 'V' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 3A' },
+              ],
+              packages: ['Frontmontage', 'Print', 'Snap-in', 'SMD'] },
+            { name: 'Schrauben', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+              fields: [
+                { key: 'thread', label: 'Gewinde', placeholder: 'z.B. M3', suggestions: ['M2', 'M2,5', 'M3', 'M4', 'M5', 'M6', 'M8'] },
+                { key: 'length', label: 'Länge', placeholder: 'z.B. 10', suffix: 'mm' },
+                { key: 'head', label: 'Kopf', options: ['Zylinderkopf', 'Linsenkopf', 'Senkkopf', 'Sechskant', 'Mutter', 'Unterlegscheibe'] },
+                { key: 'drive', label: 'Antrieb', options: ['Innensechskant', 'Kreuzschlitz', 'Torx', 'Schlitz'] },
+                { key: 'material', label: 'Material', options: ['Stahl verzinkt', 'Edelstahl', 'Messing', 'Nylon'] },
+              ],
+              packages: ['DIN 912', 'DIN 7985', 'DIN 965', 'DIN 933', 'DIN 934', 'DIN 125'] },
+            { name: 'Sicherung', dot: 'bg-red-500', badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+              fields: [
+                { key: 'rating', label: 'Nennstrom', placeholder: 'z.B. 1.6A' },
+                { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 250', suffix: 'V' },
+                { key: 'trip', label: 'Charakteristik', options: ['Flink (F)', 'Mittelträge (M)', 'Träge (T)', 'Rückstellend (PTC)', 'Thermosicherung'] },
+              ],
+              packages: ['5×20mm', '6,3×32mm', 'TR5', 'KFZ-Flachsicherung', 'SMD 1206'] },
+            { name: 'Spule', dot: 'bg-purple-500', badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+              fields: [
+                { key: 'value', label: 'Induktivität', placeholder: 'z.B. 100', units: ['nH', 'µH', 'mH', 'H'], unit: 'µH' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 500mA' },
+                { key: 'dcr', label: 'DC-Widerstand', placeholder: 'z.B. 0.2', suffix: 'Ω' },
+                { key: 'type', label: 'Typ', options: ['Drossel', 'Ringkern', 'Luftspule', 'Ferritperle', 'Trafo', 'Übertrager'] },
+              ],
+              packages: ['Axial THT', 'Radial THT', 'Ringkern', 'SMD 0805', 'SMD 1210', 'SMD Power'] },
+            { name: 'Stecker', dot: 'bg-yellow-500', badge: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300',
+              fields: [
+                { key: 'gender', label: 'Ausführung', options: ['Stecker', 'Buchse', 'Stecker + Buchse'] },
+                { key: 'poles', label: 'Polzahl', placeholder: 'z.B. 2' },
+                { key: 'pitch', label: 'Raster', placeholder: 'z.B. 2.54', suffix: 'mm' },
+                { key: 'custom', label: 'Beschreibung', placeholder: 'z.B. gewinkelt, 3A' },
+              ],
+              packages: ['Stiftleiste 2,54mm', 'Buchsenleiste 2,54mm', 'JST-XH', 'JST-PH', 'Dupont', 'Schraubklemme', 'USB', 'Hohlstecker', 'Klinke'] },
+            { name: 'Taster', dot: 'bg-sky-500', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['Kurzhubtaster', 'Drucktaster', 'Endschalter', 'Not-Aus', 'Encoder mit Taster'] },
+                { key: 'contact', label: 'Kontakt', options: ['Schließer', 'Öffner', 'Wechsler'] },
+                { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 24', suffix: 'V' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 50mA' },
+              ],
+              packages: ['6×6mm', '12×12mm', 'Frontmontage', 'Print', 'SMD'] },
+            { name: 'Test EleLa', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+              fields: [
+                { key: 'custom', label: 'Wert / Spezifikation', placeholder: 'Freier Wert / Beschreibung' },
+              ],
+              packages: [] },
+            { name: 'Transistor', dot: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['NPN', 'PNP', 'N-Kanal MOSFET', 'P-Kanal MOSFET', 'JFET', 'IGBT', 'Darlington', 'Triac', 'Thyristor'] },
+                { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 45', suffix: 'V' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 100mA' },
+                { key: 'hfe', label: 'Verstärkung hFE', placeholder: 'z.B. 200' },
+              ],
+              packages: ['TO-92', 'TO-220', 'TO-247', 'TO-252', 'SOT-23', 'SOT-223'] },
+            { name: 'Verbrauchsmaterial', dot: 'bg-stone-500', badge: 'bg-stone-100 text-stone-700 dark:bg-stone-900/40 dark:text-stone-300',
+              fields: [
+                { key: 'type', label: 'Art', placeholder: 'z.B. Lötzinn', suggestions: ['Lötzinn', 'Flussmittel', 'Entlötlitze', 'Schrumpfschlauch', 'Kabelbinder', 'Isolierband', 'Kleber', 'Reiniger'] },
+                { key: 'size', label: 'Größe / Stärke', placeholder: 'z.B. 1 mm' },
+                { key: 'custom', label: 'Beschreibung', placeholder: 'z.B. bleifrei' },
+              ],
+              packages: ['Rolle', 'Dose', 'Tube', 'Sortiment', 'Packung'] },
+            { name: 'Werkzeug', dot: 'bg-zinc-500', badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-900/40 dark:text-zinc-300',
+              fields: [
+                { key: 'type', label: 'Art', placeholder: 'z.B. Seitenschneider', suggestions: ['Lötkolben', 'Zange', 'Seitenschneider', 'Schraubendreher', 'Messgerät', 'Crimpzange', 'Bohrer'] },
+                { key: 'maker', label: 'Hersteller / Modell', placeholder: 'z.B. Knipex' },
+                { key: 'custom', label: 'Beschreibung', placeholder: '' },
+              ],
+              packages: [] },
+            { name: 'Widerstand', dot: 'bg-sky-500', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
+              fields: [
+                { key: 'value', label: 'Widerstandswert', placeholder: 'z.B. 10 oder 220', units: ['Ω', 'kΩ', 'MΩ'], unit: 'kΩ' },
+                { key: 'power', label: 'Leistung', placeholder: 'z.B. 0.25W', suggestions: ['0.125W', '0.25W', '0.5W', '1W', '2W', '5W'] },
+                { key: 'tolerance', label: 'Toleranz', options: ['±0.1%', '±1%', '±5%', '±10%'] },
+              ],
+              packages: ['Axial THT', '0402', '0603', '0805', '1206', 'THT stehend', 'Potentiometer'] },
+            { name: 'Sonstiges', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+              fields: [
+                { key: 'custom', label: 'Wert / Spezifikation', placeholder: 'Freier Wert / Beschreibung' },
+              ],
+              packages: ['THT', 'SMD', 'Modul/Board'] },
         ];
+
+        // Frühere Kategorienamen, damit vorhandene Bauteile und Bauformen erhalten bleiben.
+        const RENAMED_CATEGORIES = {
+            'Widerstände': 'Widerstand', 'LEDs': 'Opto', 'Kondensatoren': 'Kondensator', 'Dioden': 'Diode',
+            'Transistoren/ICs': 'Transistor', 'ICs / Mikrocontroller': 'IC', 'Stecker/Kabel': 'Stecker', 'Sensoren': 'Module'
+        };
 
         // Startzustand: ein leeres Magazin
         const DEFAULT_CABINETS = [
@@ -637,7 +815,15 @@
 
         // Ein Bauteil kann an mehreren Orten liegen: locations = [{ cabinetId, binCode, subLocation, quantity }].
         // Ältere Daten (ein Ort direkt am Bauteil) werden beim Laden umgewandelt.
-        function normalizePart(part) {
+        function migrateCategory(part) {
+            const category = RENAMED_CATEGORIES[part.category];
+            if (!category) return part;
+            const specs = part.category === 'LEDs' ? { type: 'LED', ...part.specs } : part.specs;
+            return { ...part, category, specs };
+        }
+
+        function normalizePart(stored) {
+            const part = migrateCategory(stored);
             if (Array.isArray(part.locations)) return part;
             const { cabinetId, binCode, subLocation, quantity, ...rest } = part;
             return { ...rest, locations: [{ cabinetId, binCode, subLocation: subLocation || '', quantity: Number(quantity) || 0 }] };
@@ -659,22 +845,15 @@
 
         // Auswahl der Bauformen je Kategorie (in den Einstellungen änderbar); alles andere geht über "Andere…".
         const OTHER_PACKAGE = '__other__';
-        const DEFAULT_PACKAGES = {
-            'Widerstände': ['Axial THT', '0402', '0603', '0805', '1206', 'THT stehend', 'Potentiometer'],
-            'LEDs': ['3mm', '5mm', '10mm', '0603', '0805', '1206', 'WS2812B/5050'],
-            'Kondensatoren': ['THT Radial', 'THT Axial', '0402', '0603', '0805', '1206', 'SMD Elko'],
-            'Transistoren/ICs': ['TO-92', 'TO-220', 'TO-247', 'TO-252', 'SOT-23', 'SOT-223', 'DIP-8', 'SOIC-8'],
-            'ICs / Mikrocontroller': ['DIP-8', 'DIP-14', 'DIP-16', 'DIP-28', 'SOIC-8', 'SOIC-16', 'TSSOP', 'TQFP-32', 'QFN', 'Modul/Board'],
-            'Dioden': ['DO-35', 'DO-41', 'DO-201', 'SOD-123', 'SOD-323', 'SMA', 'SMB', 'TO-220'],
-            'Stecker/Kabel': ['Stiftleiste 2,54mm', 'Buchsenleiste 2,54mm', 'JST-XH', 'JST-PH', 'Dupont', 'Schraubklemme', 'USB'],
-            'Sensoren': ['Modul/Board', 'TO-92', 'DIP', 'SMD'],
-            'Sonstiges': ['THT', 'SMD', 'Modul/Board']
-        };
+        const DEFAULT_PACKAGES = Object.fromEntries(CATEGORIES.map(c => [c.name, c.packages]));
 
-        // Ergänzt fehlende Kategorien mit der Standardliste und hält die Reihenfolge stabil.
+        // Ergänzt fehlende Kategorien mit der Standardliste; eigene Listen unter alten Namen werden übernommen.
         function normalizePackages(stored) {
-            return Object.fromEntries(Object.entries(DEFAULT_PACKAGES).map(([category, list]) =>
-                [category, [...(Array.isArray(stored?.[category]) ? stored[category] : list)]]));
+            return Object.fromEntries(Object.entries(DEFAULT_PACKAGES).map(([category, list]) => {
+                if (Array.isArray(stored?.[category])) return [category, [...stored[category]]];
+                const oldName = Object.keys(RENAMED_CATEGORIES).find(k => RENAMED_CATEGORIES[k] === category && Array.isArray(stored?.[k]));
+                return [category, oldName ? [...new Set([...stored[oldName], ...list])] : [...list]];
+            }));
         }
 
         let packages = normalizePackages();
@@ -851,7 +1030,8 @@
         // ==================== BAUTEILE-LISTE ====================
         function renderCategoryChips() {
             const container = document.getElementById('category-chips-container');
-            const names = ['Alle', ...CATEGORIES.map(c => c.name)];
+            // Nur Kategorien mit Bauteilen, sonst wird die Leiste zu lang.
+            const names = ['Alle', ...CATEGORIES.map(c => c.name).filter(n => n === activeCategory || parts.some(p => p.category === n))];
             container.innerHTML = names.map(name => {
                 const isActive = name === activeCategory;
                 const dot = name !== 'Alle' ? `<span class="w-2 h-2 rounded-full ${getCategoryMeta(name).dot}"></span>` : '';
@@ -1008,7 +1188,14 @@
             renderCabinetGrid();
         }
 
+        function renderCabinetLegend() {
+            const inCabinet = CATEGORIES.filter(c => parts.some(p => p.category === c.name && p.locations.some(l => l.cabinetId === activeCabinetId)));
+            document.getElementById('cabinet-legend').innerHTML = inCabinet.map(c =>
+                `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full ${c.dot}"></span>${escapeHtml(c.name)}</span>`).join('');
+        }
+
         function renderCabinetGrid(highlightBinCode = null) {
+            renderCabinetLegend();
             const cab = cabinets.find(c => c.id === activeCabinetId);
             const grid = document.getElementById('cabinet-grid');
             if (!cab) {
@@ -1128,206 +1315,60 @@
 
         // ==================== DYNAMISCHE TECHNISCHE WERTE (SPECS) ====================
         function formatSpecBadges(category, specs, fallbackSpec = '') {
-            if (!specs || typeof specs !== 'object' || Object.keys(specs).length === 0) {
-                return fallbackSpec ? [fallbackSpec] : [];
+            const fallback = fallbackSpec ? [fallbackSpec] : [];
+            if (!specs || typeof specs !== 'object') return fallback;
+            const badges = getCategoryMeta(category).fields.flatMap(f => {
+                const value = specs[f.key];
+                if (!value) return [];
+                if (f.units) return [`${value} ${specs.unit || f.unit}`];
+                return [f.suffix ? `${value}${f.suffix}` : value];
+            });
+            return badges.length > 0 ? badges : fallback;
+        }
+
+        function specFieldHtml(f, specs) {
+            const box = 'w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm';
+            const label = text => `<label for="spec-${f.key}" class="block text-[10px] font-semibold text-slate-500 mb-0.5">${escapeHtml(text)}</label>`;
+            const value = specs[f.key] || '';
+            const option = (o, selected) => `<option value="${escapeHtml(o)}" ${o === selected ? 'selected' : ''}>${escapeHtml(o)}</option>`;
+            if (f.options) {
+                // Gespeicherte Werte außerhalb der Liste bleiben wählbar.
+                const options = value && !f.options.includes(value) ? [...f.options, value] : f.options;
+                return `<div>${label(f.label)}<select id="spec-${f.key}" data-spec="${f.key}" onchange="updateSpecPreview()" class="${box}">
+                    <option value="">–</option>${options.map(o => option(o, value)).join('')}</select></div>`;
             }
-            const badges = [];
-            if (category === 'Widerstände') {
-                if (specs.value) badges.push(`${specs.value} ${specs.unit || 'Ω'}`);
-                if (specs.power) badges.push(specs.power);
-                if (specs.tolerance) badges.push(specs.tolerance);
-            } else if (category === 'Kondensatoren') {
-                if (specs.value) badges.push(`${specs.value} ${specs.unit || 'µF'}`);
-                if (specs.voltage) badges.push(specs.voltage);
-                if (specs.capType) badges.push(specs.capType);
-            } else if (category === 'LEDs') {
-                if (specs.color) badges.push(specs.color);
-                if (specs.vf) badges.push(`${specs.vf}V`);
-                if (specs.if_ma) badges.push(`${specs.if_ma}mA`);
-            } else if (category === 'Dioden') {
-                if (specs.type) badges.push(specs.type);
-                if (specs.maxV) badges.push(`${specs.maxV}V`);
-                if (specs.maxI) badges.push(specs.maxI);
-            } else if (category === 'Transistoren/ICs') {
-                if (specs.type) badges.push(specs.type);
-                if (specs.maxV) badges.push(`${specs.maxV}V`);
-                if (specs.maxI) badges.push(specs.maxI);
-            } else if (category === 'ICs / Mikrocontroller') {
-                if (specs.supplyV) badges.push(specs.supplyV);
-                if (specs.desc) badges.push(specs.desc);
-            } else {
-                if (specs.custom) badges.push(specs.custom);
-            }
-            return badges.length > 0 ? badges : (fallbackSpec ? [fallbackSpec] : []);
+            const title = f.suffix ? `${f.label} (${f.suffix})` : f.label;
+            const list = f.suggestions ? `<datalist id="list-${f.key}">${f.suggestions.map(o => `<option value="${escapeHtml(o)}">`).join('')}</datalist>` : '';
+            const input = `<input type="text" id="spec-${f.key}" data-spec="${f.key}" ${f.suggestions ? `list="list-${f.key}"` : ''} oninput="updateSpecPreview()" value="${escapeHtml(value)}" placeholder="${escapeHtml(f.placeholder || '')}" class="${box}">${list}`;
+            if (!f.units) return `<div>${label(title)}${input}</div>`;
+            return `<div class="col-span-2 grid grid-cols-3 gap-2">
+                <div class="col-span-2">${label(f.label)}${input}</div>
+                <div><label for="spec-unit" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Einheit</label>
+                    <select id="spec-unit" data-spec="unit" onchange="updateSpecPreview()" class="${box}">${f.units.map(u => option(u, specs.unit || f.unit)).join('')}</select></div>
+            </div>`;
         }
 
         function renderDynamicSpecFields(existingSpecs = {}) {
             const cat = document.getElementById('part-category').value;
             document.getElementById('dynamic-spec-cat-label').textContent = cat;
-            const container = document.getElementById('dynamic-spec-fields');
-            const s = existingSpecs || {};
-
-            if (cat === 'Widerstände') {
-                container.innerHTML = `
-                    <div class="grid grid-cols-3 gap-2">
-                        <div class="col-span-2">
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Widerstandswert</label>
-                            <input type="text" id="spec-value" oninput="updateSpecPreview()" value="${escapeHtml(s.value || '')}" placeholder="z.B. 10 oder 220" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Einheit</label>
-                            <select id="spec-unit" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                                <option value="Ω" ${s.unit === 'Ω' ? 'selected' : ''}>Ω</option>
-                                <option value="kΩ" ${(!s.unit || s.unit === 'kΩ') ? 'selected' : ''}>kΩ</option>
-                                <option value="MΩ" ${s.unit === 'MΩ' ? 'selected' : ''}>MΩ</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Leistung</label>
-                            <input type="text" id="spec-power" list="power-list" oninput="updateSpecPreview()" value="${escapeHtml(s.power || '')}" placeholder="z.B. 0.25W" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                            <datalist id="power-list"><option value="0.125W"><option value="0.25W"><option value="0.5W"><option value="1W"><option value="2W"><option value="5W"></datalist>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Toleranz</label>
-                            <select id="spec-tolerance" onchange="updateSpecPreview()" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                                <option value="">–</option>
-                                <option value="±1%" ${s.tolerance === '±1%' ? 'selected' : ''}>±1%</option>
-                                <option value="±5%" ${s.tolerance === '±5%' ? 'selected' : ''}>±5%</option>
-                                <option value="±0.1%" ${s.tolerance === '±0.1%' ? 'selected' : ''}>±0.1%</option>
-                                <option value="±10%" ${s.tolerance === '±10%' ? 'selected' : ''}>±10%</option>
-                            </select>
-                        </div>
-                    </div>`;
-            } else if (cat === 'Kondensatoren') {
-                container.innerHTML = `
-                    <div class="grid grid-cols-3 gap-2">
-                        <div class="col-span-2">
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Kapazität</label>
-                            <input type="text" id="spec-value" oninput="updateSpecPreview()" value="${escapeHtml(s.value || '')}" placeholder="z.B. 100" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Einheit</label>
-                            <select id="spec-unit" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                                <option value="pF" ${s.unit === 'pF' ? 'selected' : ''}>pF</option>
-                                <option value="nF" ${s.unit === 'nF' ? 'selected' : ''}>nF</option>
-                                <option value="µF" ${(!s.unit || s.unit === 'µF') ? 'selected' : ''}>µF</option>
-                                <option value="mF" ${s.unit === 'mF' ? 'selected' : ''}>mF</option>
-                                <option value="F" ${s.unit === 'F' ? 'selected' : ''}>F</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Spannungsfestigkeit (V)</label>
-                            <input type="text" id="spec-voltage" list="volt-list" oninput="updateSpecPreview()" value="${escapeHtml(s.voltage || '')}" placeholder="z.B. 25V" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                            <datalist id="volt-list"><option value="6.3V"><option value="10V"><option value="16V"><option value="25V"><option value="35V"><option value="50V"><option value="63V"><option value="100V"><option value="250V"><option value="400V"></datalist>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Typ / Dielektrikum</label>
-                            <select id="spec-capType" onchange="updateSpecPreview()" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                                <option value="">–</option>
-                                <option value="Keramik/MLCC" ${s.capType === 'Keramik/MLCC' ? 'selected' : ''}>Keramik/MLCC</option>
-                                <option value="Elko" ${s.capType === 'Elko' ? 'selected' : ''}>Elko</option>
-                                <option value="Tantal" ${s.capType === 'Tantal' ? 'selected' : ''}>Tantal</option>
-                                <option value="Folie" ${s.capType === 'Folie' ? 'selected' : ''}>Folie</option>
-                            </select>
-                        </div>
-                    </div>`;
-            } else if (cat === 'LEDs') {
-                container.innerHTML = `
-                    <div class="grid grid-cols-3 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Farbe</label>
-                            <select id="spec-color" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                                <option value="">–</option>
-                                ${['Rot','Grün','Blau','Gelb','Warmweiß','Kaltweiß','RGB','IR','UV'].map(c => `<option value="${c}" ${s.color === c ? 'selected' : ''}>${c}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Flusssp. Vf (V)</label>
-                            <input type="text" id="spec-vf" oninput="updateSpecPreview()" value="${escapeHtml(s.vf || '')}" placeholder="z.B. 2.0" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Strom If (mA)</label>
-                            <input type="text" id="spec-if" oninput="updateSpecPreview()" value="${escapeHtml(s.if_ma || '')}" placeholder="z.B. 20" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
-                        </div>
-                    </div>`;
-            } else if (cat === 'Dioden') {
-                container.innerHTML = `
-                    <div class="grid grid-cols-3 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Typ</label>
-                            <select id="spec-type" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                                <option value="">–</option>
-                                ${['Gleichrichter','Schottky','Zener','TVS'].map(t => `<option value="${t}" ${s.type === t ? 'selected' : ''}>${t}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Max. V</label>
-                            <input type="text" id="spec-maxV" oninput="updateSpecPreview()" value="${escapeHtml(s.maxV || '')}" placeholder="z.B. 100" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Max. Strom</label>
-                            <input type="text" id="spec-maxI" oninput="updateSpecPreview()" value="${escapeHtml(s.maxI || '')}" placeholder="z.B. 1A / 200mA" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
-                        </div>
-                    </div>`;
-            } else if (cat === 'Transistoren/ICs') {
-                container.innerHTML = `
-                    <div class="grid grid-cols-3 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Typ</label>
-                            <select id="spec-type" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                                <option value="">–</option>
-                                ${['NPN','PNP','N-Kanal MOSFET','P-Kanal MOSFET'].map(t => `<option value="${t}" ${s.type === t ? 'selected' : ''}>${t}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Max. V</label>
-                            <input type="text" id="spec-maxV" oninput="updateSpecPreview()" value="${escapeHtml(s.maxV || '')}" placeholder="z.B. 45" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Max. Strom</label>
-                            <input type="text" id="spec-maxI" oninput="updateSpecPreview()" value="${escapeHtml(s.maxI || '')}" placeholder="z.B. 100mA" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
-                        </div>
-                    </div>`;
-            } else if (cat === 'ICs / Mikrocontroller') {
-                container.innerHTML = `
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Versorgungsspannung</label>
-                            <input type="text" id="spec-supplyV" oninput="updateSpecPreview()" value="${escapeHtml(s.supplyV || '')}" placeholder="z.B. 3.3V, 5V, 3.3-5V" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Funktion / Beschreibung</label>
-                            <input type="text" id="spec-desc" oninput="updateSpecPreview()" value="${escapeHtml(s.desc || '')}" placeholder="z.B. Timer, OpAmp" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                        </div>
-                    </div>`;
-            } else {
-                container.innerHTML = `
-                    <div>
-                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Wert / Spezifikation</label>
-                        <input type="text" id="spec-custom" oninput="updateSpecPreview()" value="${escapeHtml(s.custom || document.getElementById('part-spec').value || '')}" placeholder="Freier Wert / Beschreibung" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
-                    </div>`;
-            }
+            const specs = { ...existingSpecs };
+            const fields = getCategoryMeta(cat).fields;
+            // Ganz alte Bauteile haben nur den Freitext in part-spec.
+            if (fields.some(f => f.key === 'custom') && Object.keys(specs).length === 0) specs.custom = document.getElementById('part-spec').value;
+            document.getElementById('dynamic-spec-fields').innerHTML =
+                `<div class="grid grid-cols-2 gap-2 items-end">${fields.map(f => specFieldHtml(f, specs)).join('')}</div>`;
             syncPackageSelect();
             updateSpecPreview();
         }
 
-        function collectSpecsFromForm(cat) {
-            const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
-            if (cat === 'Widerstände') return { value: val('spec-value'), unit: val('spec-unit'), power: val('spec-power'), tolerance: val('spec-tolerance') };
-            if (cat === 'Kondensatoren') return { value: val('spec-value'), unit: val('spec-unit'), voltage: val('spec-voltage'), capType: val('spec-capType') };
-            if (cat === 'LEDs') return { color: val('spec-color'), vf: val('spec-vf'), if_ma: val('spec-if') };
-            if (cat === 'Dioden' || cat === 'Transistoren/ICs') return { type: val('spec-type'), maxV: val('spec-maxV'), maxI: val('spec-maxI') };
-            if (cat === 'ICs / Mikrocontroller') return { supplyV: val('spec-supplyV'), desc: val('spec-desc') };
-            return { custom: val('spec-custom') };
+        function collectSpecsFromForm() {
+            return Object.fromEntries([...document.querySelectorAll('#dynamic-spec-fields [data-spec]')]
+                .map(el => [el.dataset.spec, el.value.trim()]));
         }
 
         function updateSpecPreview() {
             const cat = document.getElementById('part-category').value;
-            const specs = collectSpecsFromForm(cat);
+            const specs = collectSpecsFromForm();
             const badges = formatSpecBadges(cat, specs, '');
             const pkg = document.getElementById('part-package').value.trim();
             const preview = document.getElementById('spec-live-preview');
@@ -1422,6 +1463,7 @@
                 document.getElementById('part-modal-title').textContent = 'Neues Bauteil';
                 document.getElementById('part-id').value = '';
                 document.getElementById('part-spec').value = '';
+                document.getElementById('part-category').value = activeCategory !== 'Alle' ? activeCategory : 'Widerstand';
                 renderDynamicSpecFields({});
                 document.getElementById('part-locations').innerHTML = '';
                 addLocationRow({ cabinetId: presetCabinetId || activeCabinetId, binCode: presetBinCode });
@@ -1491,7 +1533,7 @@
             e.preventDefault();
             const id = document.getElementById('part-id').value;
             const cat = document.getElementById('part-category').value;
-            const specs = collectSpecsFromForm(cat);
+            const specs = collectSpecsFromForm();
             const specSummary = formatSpecBadges(cat, specs, '').join(' ');
 
             const newPart = {
@@ -1669,7 +1711,7 @@
         }
 
         function exportJSON() {
-            downloadFile(JSON.stringify({ version: 3, cabinets, parts, packages }, null, 2), 'elektroinventar-backup.json', 'application/json');
+            downloadFile(JSON.stringify({ version: 4, cabinets, parts, packages }, null, 2), 'elektroinventar-backup.json', 'application/json');
             showToast('JSON-Backup gespeichert');
         }
 
