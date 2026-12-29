@@ -77,7 +77,7 @@ const DriveSync = (() => {
             if (res.status === 401) localStorage.removeItem(KEY_TOKEN);
             throw Object.assign(new Error(`Drive-Fehler ${res.status}`), { status: res.status });
         }
-        return res.json();
+        return options.asBlob ? res.blob() : res.json();
     }
 
     async function findRemote() {
@@ -88,7 +88,7 @@ const DriveSync = (() => {
 
     async function upload(fileId) {
         const rev = loadState().localRev;
-        const content = JSON.stringify({ version: 5, cabinets, parts, packages });
+        const content = JSON.stringify({ version: 6, cabinets, parts, packages });
         let result;
         if (fileId) {
             result = await request(`${UPLOAD}/${fileId}?uploadType=media&fields=id,md5Checksum`,
@@ -141,7 +141,7 @@ const DriveSync = (() => {
 
         const data = await request(`${API}/${remote.id}?alt=media`);
         if (!Array.isArray(data.cabinets) || !Array.isArray(data.parts)) throw new Error(`${FILE_NAME} in Drive hat ein ungültiges Format`);
-        if (data.version > 5) throw new Error('Drive enthält ein neueres Format, bitte App neu laden');
+        if (data.version > 6) throw new Error('Drive enthält ein neueres Format, bitte App neu laden');
         data.parts = data.parts.map(normalizePart);
         // Dateien ohne Bauformen (ältere App) lassen die lokale Liste unverändert.
         data.packages = data.packages ? normalizePackages(data.packages) : packages;
@@ -150,7 +150,7 @@ const DriveSync = (() => {
         // Lokal und in Drive wurde geändert: niemals still überschreiben.
         if (!same && loadState().localRev !== loadState().syncedRev) {
             if (await askConflict(data) === 'local') { await upload(remote.id); return; }
-            localStorage.setItem(KEY_BACKUP, JSON.stringify({ version: 5, cabinets, parts, packages }));
+            localStorage.setItem(KEY_BACKUP, JSON.stringify({ version: 6, cabinets, parts, packages }));
         }
         if (!same || !hasLocalData) applyRemote(data);
         patchState({ fileId: remote.id, md5: remote.md5Checksum, syncedRev: loadState().localRev });
@@ -163,7 +163,7 @@ const DriveSync = (() => {
         if (!getToken()) { setStatus('pending', 'Zum Synchronisieren antippen'); return Promise.resolve(); }
 
         setStatus('busy', 'Synchronisiere...');
-        running = syncOnce().then(() => {
+        running = syncOnce().then(() => Attachments.sync(request, API, UPLOAD)).then(() => {
             patchState({ lastSync: Date.now() });
             setStatus('ok');
             const s = loadState();

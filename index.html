@@ -454,6 +454,15 @@
                     </div>
                 </div>
 
+                <!-- Anhänge -->
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-600 dark:text-slate-400">Anhänge (Pinout, Schaltplan, PDF)</div>
+                    <div id="attachment-list" class="space-y-2"></div>
+                    <label class="block text-center py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-brand-600 dark:text-brand-400 cursor-pointer">+ Datei hinzufügen
+                        <input type="file" accept="image/*,application/pdf" multiple class="hidden" onchange="Attachments.add(event)">
+                    </label>
+                </div>
+
                 <!-- Name -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bezeichnung *</label>
@@ -618,6 +627,17 @@
     </div>
 
     <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="viewer" class="hidden fixed inset-0 z-[65] bg-slate-950 text-white flex flex-col">
+        <div class="flex items-center justify-between gap-3 p-4">
+            <div id="viewer-title" class="text-sm font-bold truncate"></div>
+            <button type="button" onclick="Attachments.close()" class="p-2 rounded-xl bg-slate-800" aria-label="Schließen"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="flex-1 overflow-auto">
+            <img id="viewer-image" alt="" onclick="Attachments.zoom()" class="max-w-none bg-white">
+            <a id="viewer-pdf" target="_blank" class="hidden m-4 block text-center py-3 rounded-xl bg-brand-600 text-sm font-semibold">PDF öffnen</a>
+        </div>
+    </div>
+
     <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-opacity duration-300">
         <div class="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-full text-xs font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap">
             <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
@@ -1237,6 +1257,8 @@
                                 ${!single ? `<span class="text-[9px] text-slate-500 font-medium">+${p.locations.length - 1} weitere</span>` : binCount > 1 ? `<span class="text-[9px] text-slate-500 font-medium">${binCount} Typen</span>` : `<span class="text-[9px] text-slate-400">Einzel</span>`}
                             </button>
 
+                            ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" onclick="openPartModal('${p.id}')" class="shrink-0 w-12 h-12 rounded-xl object-cover cursor-pointer">` : ''}
+
                             <!-- Infos -->
                             <div onclick="openPartModal('${p.id}')" class="flex-1 min-w-0 cursor-pointer">
                                 <div class="flex items-start justify-between gap-2">
@@ -1248,6 +1270,7 @@
                                     ${specBadges.map(b => `<span class="px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/30 border border-brand-200/60 dark:border-brand-800/50 font-mono text-[10px] font-semibold text-brand-700 dark:text-brand-300">${escapeHtml(b)}</span>`).join('')}
                                     ${p.pkg ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-500">${escapeHtml(p.pkg)}</span>` : ''}
                                 </div>
+                                ${attachmentChips(p)}
                                 ${single && single.subLocation ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1"><i data-lucide="shopping-bag" class="w-3 h-3"></i>${escapeHtml(single.subLocation)}</div>` : ''}
                             </div>
                         </div>
@@ -1427,6 +1450,7 @@
                 const specBadges = formatSpecBadges(p.category, p.specs, p.spec);
                 return `
                     <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border ${isLow ? 'border-amber-400' : 'border-slate-200 dark:border-slate-700'} flex items-center justify-between gap-2">
+                        ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" onclick="openPartModal('${p.id}')" class="shrink-0 w-12 h-12 rounded-xl object-cover cursor-pointer">` : ''}
                         <div onclick="openPartModal('${p.id}')" class="flex-1 min-w-0 cursor-pointer">
                             <div class="flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full shrink-0 ${meta.dot}"></span>
@@ -1438,6 +1462,7 @@
                                 ${l.subLocation ? `<span class="text-brand-600 dark:text-brand-400 font-medium">• ${escapeHtml(l.subLocation)}</span>` : ''}
                                 ${p.locations.length > 1 ? `<span class="text-[10px]">• gesamt ${totalQuantity(p)}</span>` : ''}
                             </div>
+                            ${attachmentChips(p)}
                         </div>
                         ${quantityControls(p.id, index, l.quantity, isLow)}
                     </div>
@@ -1447,6 +1472,14 @@
         }
 
         // ==================== DYNAMISCHE TECHNISCHE WERTE (SPECS) ====================
+        function attachmentChips(part) {
+            if (!part.attachments?.length) return '';
+            return `<div class="flex flex-wrap gap-1.5 mt-1.5">${part.attachments.map(a => `
+                <button type="button" data-attachment="${escapeHtml(a.id)}" onclick="event.stopPropagation(); Attachments.open(this.dataset.attachment)" class="max-w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold flex items-center gap-1">
+                    <i data-lucide="paperclip" class="w-3 h-3 shrink-0"></i><span class="truncate">${escapeHtml(a.name || 'Anhang')}</span>
+                </button>`).join('')}</div>`;
+        }
+
         function formatSpecBadges(category, specs, fallbackSpec = '') {
             const fallback = fallbackSpec ? [fallbackSpec] : [];
             if (!specs || typeof specs !== 'object') return fallback;
@@ -1591,6 +1624,7 @@
                 document.getElementById('part-datasheet').value = p.datasheet || '';
                 document.getElementById('part-notes').value = p.notes || '';
                 currentModalImage = p.image || null;
+                Attachments.setCurrent(p.attachments);
                 deleteBtn.classList.remove('hidden');
             } else {
                 document.getElementById('part-modal-title').textContent = 'Neues Bauteil';
@@ -1601,6 +1635,7 @@
                 document.getElementById('part-locations').innerHTML = '';
                 addLocationRow({ cabinetId: presetCabinetId || activeCabinetId, binCode: presetBinCode });
                 currentModalImage = null;
+                Attachments.setCurrent([]);
                 deleteBtn.classList.add('hidden');
             }
             updateImagePreview();
@@ -1680,7 +1715,8 @@
                 minQuantity: Number(document.getElementById('part-min-quantity').value) || 0,
                 datasheet: document.getElementById('part-datasheet').value.trim(),
                 notes: document.getElementById('part-notes').value.trim(),
-                image: currentModalImage
+                image: currentModalImage,
+                attachments: Attachments.getCurrent()
             };
 
             if (id) {
@@ -1843,8 +1879,9 @@
             showToast('CSV exportiert');
         }
 
-        function exportJSON() {
-            downloadFile(JSON.stringify({ version: 5, cabinets, parts, packages }, null, 2), 'elektroinventar-backup.json', 'application/json');
+        async function exportJSON() {
+            const files = await Attachments.exportFiles();
+            downloadFile(JSON.stringify({ version: 6, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
             showToast('JSON-Backup gespeichert');
         }
 
@@ -1852,10 +1889,11 @@
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = e => {
+            reader.onload = async e => {
                 try {
                     const data = JSON.parse(e.target.result);
                     if (Array.isArray(data.cabinets) && Array.isArray(data.parts)) {
+                        await Attachments.importFiles(data.files);
                         cabinets = data.cabinets;
                         parts = data.parts.map(normalizePart);
                         if (data.packages) packages = normalizePackages(data.packages);
@@ -1928,6 +1966,7 @@
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
     <script src="config.js"></script>
+    <script src="attachments.js"></script>
     <script src="drive-sync.js"></script>
 </body>
 </html>
