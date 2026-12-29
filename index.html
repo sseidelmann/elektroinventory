@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="de" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ElektroInventar – Bauteile & Kleinteilemagazine</title>
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#0284c7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ElektroInventar">
+
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes pulseHighlight {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.6); }
+            50% { transform: scale(1.04); box-shadow: 0 0 0 6px rgba(14, 165, 233, 0); }
+        }
+        .bin-highlight {
+            animation: pulseHighlight 0.8s ease-in-out 2;
+        }
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 pb-24">
+
+    <!-- ==================== HEADER (Sticky) ==================== -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shadow-brand-500/30">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight tracking-tight">ElektroInventar</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium" id="header-subtitle">Lade Bauteile...</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+            <button id="sync-button" onclick="DriveSync.trigger()" class="relative p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" aria-label="Mit Google Drive synchronisieren">
+                <i data-lucide="cloud" class="w-5 h-5"></i>
+                <span id="sync-dot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            </button>
+            <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" aria-label="Theme wechseln">
+                <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-amber-400"></i>
+            </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== HAUPTBEREICH ==================== -->
+    <main class="max-w-lg mx-auto px-4 pt-4">
+
+        <!-- TAB 1: BAUTEILE (Liste & Suche) -->
+        <section id="view-parts" class="space-y-4">
+            <!-- Suchleiste -->
+            <div class="relative">
+                <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input
+                    type="text"
+                    id="search-input"
+                    oninput="renderParts()"
+                    placeholder="Suchen: Name, 220 Ω, SMD 0805, A-1.1..."
+                    class="w-full pl-11 pr-10 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all shadow-sm"
+                >
+                <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Kompakte Zusammenfassung -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-[11px] font-medium mb-1">
+                        <i data-lucide="layers" class="w-3.5 h-3.5 text-brand-500"></i>
+                        <span>Typen</span>
+                    </div>
+                    <div class="text-xl font-bold tracking-tight" id="stat-total-types">0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm cursor-pointer active:scale-95 transition-transform" onclick="switchTab('cabinets')">
+                    <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-[11px] font-medium mb-1">
+                        <i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-emerald-500"></i>
+                        <span>Belegt</span>
+                    </div>
+                    <div class="text-xl font-bold tracking-tight truncate" id="stat-used-bins">0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm cursor-pointer active:scale-95 transition-transform" onclick="toggleLowStockFilter()" id="stat-low-stock-card">
+                    <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-[11px] font-medium mb-1">
+                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-500"></i>
+                        <span>Niedrig</span>
+                    </div>
+                    <div class="text-xl font-bold tracking-tight" id="stat-low-stock">0</div>
+                </div>
+            </div>
+
+            <!-- Kategorie-Filter-Chips -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4" id="category-chips-container">
+                <!-- Dynamisch -->
+            </div>
+
+            <!-- Aktiver Filter-Banner -->
+            <div id="active-filter-banner" class="hidden items-center justify-between bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 px-3.5 py-2 rounded-xl text-xs font-medium">
+                <span class="flex items-center gap-1.5">
+                    <i data-lucide="filter" class="w-3.5 h-3.5"></i>
+                    Zeige nur Bauteile mit niedrigem Bestand
+                </span>
+                <button onclick="toggleLowStockFilter()" class="underline font-semibold ml-2">Alle zeigen</button>
+            </div>
+
+            <!-- Bauteile-Liste -->
+            <div id="parts-list" class="space-y-3">
+                <!-- Dynamisch -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden text-center py-12 px-4">
+                <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                    <i data-lucide="microchip" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-700 dark:text-slate-200">Keine Bauteile gefunden</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Passe deine Suche an oder füge ein neues Bauteil über „+ Neu“ hinzu.</p>
+            </div>
+        </section>
+
+        <!-- TAB 2: SCHRÄNKE / KLEINTEILEMAGAZINE (Grid View) -->
+        <section id="view-cabinets" class="hidden space-y-4">
+            <!-- Schrank-Auswahl & Button für neues Magazin -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar flex-1 py-0.5" id="cabinet-tabs-container">
+                    <!-- Dynamisch -->
+                </div>
+                <button onclick="openCabinetModal()" class="shrink-0 px-3 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold flex items-center gap-1 shadow-sm active:scale-95 transition-transform">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Magazin
+                </button>
+            </div>
+
+            <!-- Aktiver Schrank Info Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold flex items-center gap-2" id="active-cabinet-title">Hauptmagazin A</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" id="active-cabinet-meta">4 Reihen × 4 Spalten (16 Schubladen)</p>
+                    </div>
+                    <button onclick="deleteActiveCabinetPrompt()" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors" title="Magazin löschen">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Legende -->
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>LEDs</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Widerstände</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Transistoren/ICs</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-violet-500"></span>Kondensatoren</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Dioden</span>
+                    <span class="flex items-center gap-1 ml-auto"><span class="w-2.5 h-2.5 rounded border-2 border-amber-500"></span>Nachkauf nötig</span>
+                </div>
+
+                <!-- Interaktives Schubladen-Raster -->
+                <div id="cabinet-grid" class="grid gap-2 pt-1">
+                    <!-- Dynamisch per JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: EINSTELLUNGEN & EXPORT/IMPORT -->
+        <section id="view-settings" class="hidden space-y-4">
+            <!-- Kategorien & Bauformen Übersicht -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+                <h2 class="text-base font-bold flex items-center gap-2">
+                    <i data-lucide="tags" class="w-4 h-4 text-brand-500"></i>
+                    Kategorien & Farbcodes
+                </h2>
+                <div id="settings-categories-list" class="flex flex-wrap gap-2">
+                    <!-- Dynamisch -->
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+                    Gängige Bauformen (Packages): THT, SMD 0805, SMD 0603, 5mm, 3mm, TO-92, TO-220, DIP-8, SOT-23.
+                </p>
+            </div>
+
+            <!-- Google Drive -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+                <h2 class="text-base font-bold flex items-center gap-2">
+                    <i data-lucide="cloud" class="w-4 h-4 text-brand-500"></i>
+                    Google Drive
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400" id="sync-status">Nicht verbunden</p>
+                <button onclick="DriveSync.trigger()" id="sync-connect-label" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Mit Google Drive verbinden</button>
+                <button onclick="DriveSync.downloadBackup()" id="sync-backup" class="hidden w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Verworfenen Stand aus letztem Konflikt speichern</button>
+                <button onclick="DriveSync.disconnect()" id="sync-disconnect" class="hidden w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Verbindung trennen</button>
+            </div>
+
+            <!-- Export / Import -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+                <h2 class="text-base font-bold flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-brand-500"></i>
+                    Daten & Backups
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Alle Magazine, Schubladen-Zuordnungen und Bauteile werden auf diesem Gerät gespeichert und, wenn verbunden, mit Google Drive synchronisiert.</p>
+
+                <button onclick="exportCSV()" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-colors border border-slate-200/70 dark:border-slate-700">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                            <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                        </div>
+                        <div class="text-left">
+                            <div class="text-sm font-semibold">CSV-Export (Excel)</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Inkl. Schrank, Schublade & Beutel-Hinweis</div>
+                        </div>
+                    </div>
+                    <i data-lucide="download" class="w-4 h-4 text-slate-400"></i>
+                </button>
+
+                <button onclick="exportJSON()" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-colors border border-slate-200/70 dark:border-slate-700">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                            <i data-lucide="file-json" class="w-5 h-5"></i>
+                        </div>
+                        <div class="text-left">
+                            <div class="text-sm font-semibold">JSON-Backup speichern</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Vollständiges Backup inkl. Magazine & Fotos</div>
+                        </div>
+                    </div>
+                    <i data-lucide="download" class="w-4 h-4 text-slate-400"></i>
+                </button>
+
+                <label class="w-full flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-colors border border-slate-200/70 dark:border-slate-700 cursor-pointer">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+                            <i data-lucide="upload" class="w-5 h-5"></i>
+                        </div>
+                        <div class="text-left">
+                            <div class="text-sm font-semibold">JSON-Backup importieren</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Vorhandene Daten wiederherstellen</div>
+                        </div>
+                    </div>
+                    <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </label>
+            </div>
+
+            <!-- Darstellung & Reset -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+                <h2 class="text-base font-bold flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-4 h-4 text-slate-500"></i>
+                    Verwaltung
+                </h2>
+
+                <button onclick="toggleTheme()" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors text-left">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="contrast" class="w-5 h-5 text-brand-500"></i>
+                        <div>
+                            <div class="text-sm font-semibold">Dark / Light Mode</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Darstellung für Werkstatt anpassen</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </button>
+
+                <button onclick="resetDemoDataPrompt()" class="w-full flex items-center gap-3 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 transition-colors text-left border border-rose-200/60 dark:border-rose-900/50">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                    <div>
+                        <div class="text-sm font-semibold">Beispieldaten zurücksetzen</div>
+                        <div class="text-[11px] text-rose-500/80">Stellt Hauptmagazin A, SMD-Box B & Demo-Bauteile her</div>
+                    </div>
+                </button>
+            </div>
+
+            <div class="text-center text-xs text-slate-400 py-2">
+                ElektroInventar v2.0 • Für gemischte Schubladensysteme
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR (4 TABS) ==================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]">
+        <div class="max-w-lg mx-auto px-2 h-16 grid grid-cols-4 items-center">
+            <button onclick="switchTab('parts')" id="nav-parts" class="flex flex-col items-center justify-center gap-1 h-full text-brand-600 dark:text-brand-400 transition-colors">
+                <i data-lucide="cpu" class="w-5 h-5"></i>
+                <span class="text-[11px] font-semibold">Bauteile</span>
+            </button>
+
+            <button onclick="switchTab('cabinets')" id="nav-cabinets" class="flex flex-col items-center justify-center gap-1 h-full text-slate-400 dark:text-slate-500 transition-colors">
+                <i data-lucide="grid-3x3" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Schränke</span>
+            </button>
+
+            <button onclick="openPartModal()" class="flex flex-col items-center justify-center gap-1 h-full text-slate-600 dark:text-slate-300 transition-colors">
+                <div class="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shadow-brand-500/30 active:scale-90 transition-transform">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                </div>
+                <span class="text-[11px] font-semibold text-brand-600 dark:text-brand-400">+ Neu</span>
+            </button>
+
+            <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-1 h-full text-slate-400 dark:text-slate-500 transition-colors">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Einstellungen</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== DRAWER: SCHUBLADEN-INHALT (BIN DETAIL) ==================== -->
+    <div id="bin-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeBinModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl max-h-[88vh] flex flex-col animate-slide-up">
+            <div class="flex justify-center pt-3 pb-1 cursor-pointer" onclick="closeBinModal()">
+                <div class="w-12 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+            </div>
+
+            <div class="px-5 py-2.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-brand-600 text-white font-mono text-sm font-bold" id="bin-modal-code">A-1.1</span>
+                        <h2 class="text-base font-bold" id="bin-modal-title">Schublade</h2>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" id="bin-modal-subtitle">0 verschiedene Bauteile</p>
+                </div>
+                <button onclick="closeBinModal()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto px-5 py-4 space-y-3" id="bin-modal-list">
+                <!-- Dynamisch: alle gemischten Bauteile in dieser Schublade -->
+            </div>
+
+            <div class="p-4 border-t border-slate-100 dark:border-slate-800 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <button id="bin-modal-add-btn" class="w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-500/25 flex items-center justify-center gap-2 active:scale-[0.98] transition-all">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                    Weiteres Bauteil in diese Schublade legen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DRAWER: BAUTEIL HINZUFÜGEN / BEARBEITEN ==================== -->
+    <div id="part-modal" class="fixed inset-0 z-[55] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closePartModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col animate-slide-up">
+            <div class="flex justify-center pt-3 pb-1 cursor-pointer" onclick="closePartModal()">
+                <div class="w-12 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+            </div>
+
+            <div class="px-5 py-2.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+                <h2 class="text-lg font-bold" id="part-modal-title">Neues Bauteil</h2>
+                <button onclick="closePartModal()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="part-form" onsubmit="savePart(event)" class="overflow-y-auto px-5 py-4 space-y-4">
+                <input type="hidden" id="part-id">
+
+                <!-- Foto-Upload -->
+                <div class="flex items-center gap-3">
+                    <div id="part-image-preview" class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-2xl overflow-hidden shrink-0">
+                        ⚡
+                    </div>
+                    <div class="flex gap-2 flex-1">
+                        <label class="flex-1 text-center py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center justify-center gap-1.5">
+                            <i data-lucide="camera" class="w-4 h-4"></i> Foto (optional)
+                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
+                        </label>
+                        <button type="button" id="remove-image-btn" onclick="clearPartImage()" class="hidden py-2.5 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-semibold">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Name -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bezeichnung *</label>
+                    <input type="text" id="part-name" required placeholder="z.B. Widerstand 220 Ω 0.25W 1%" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                </div>
+
+                <!-- Kategorie & Bauform -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Kategorie</label>
+                        <select id="part-category" onchange="renderDynamicSpecFields()" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                            <!-- Dynamisch -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bauform / Package</label>
+                        <input type="text" id="part-package" oninput="updateSpecPreview()" list="package-suggestions" placeholder="z.B. THT, SMD 0805" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                        <datalist id="package-suggestions">
+                            <option value="Axial THT">
+                            <option value="THT Radial">
+                            <option value="0402">
+                            <option value="0603">
+                            <option value="0805">
+                            <option value="1206">
+                            <option value="5mm">
+                            <option value="3mm">
+                            <option value="WS2812B/5050">
+                            <option value="DO-41">
+                            <option value="SOD-123">
+                            <option value="SMA">
+                            <option value="TO-92">
+                            <option value="TO-220">
+                            <option value="SOT-23">
+                            <option value="DIP-8">
+                            <option value="DIP-16">
+                            <option value="SOIC-8">
+                            <option value="TQFP-32">
+                        </datalist>
+                    </div>
+                </div>
+
+                <!-- Komponentenspezifische technische Werte (dynamisch je Kategorie) -->
+                <div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-brand-500"></i>
+                            Technische Werte (<span id="dynamic-spec-cat-label">Widerstände</span>)
+                        </div>
+                        <span class="text-[10px] font-medium text-slate-400">Live-Vorschau ↓</span>
+                    </div>
+
+                    <div id="dynamic-spec-fields" class="space-y-2.5">
+                        <!-- Wird je nach Kategorie dynamisch per JS befüllt -->
+                    </div>
+
+                    <!-- Live-Vorschau der erzeugten Badges -->
+                    <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center gap-1.5 min-h-[28px]" id="spec-live-preview">
+                        <span class="text-[11px] text-slate-400 italic">Werte eingeben für Vorschau...</span>
+                    </div>
+                </div>
+
+                <!-- Verstecktes Legacy-Feld für Rückwärtskompatibilität -->
+                <input type="hidden" id="part-spec">
+
+                <!-- Lagersystem / Schrank & Schublade -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Magazin / Schrank</label>
+                        <select id="part-cabinet" onchange="populateBinSelect()" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                            <!-- Dynamisch -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Schublade</label>
+                        <select id="part-bin" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                            <!-- Dynamisch -->
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Beutel-/Fach-Hinweis (bei gemischten Schubladen)</label>
+                    <input type="text" id="part-sublocation" placeholder="z.B. Zip-Beutel #1, Fach links" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Stückzahl *</label>
+                        <input type="number" id="part-quantity" required min="0" value="10" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Mindestbestand</label>
+                        <input type="number" id="part-min-quantity" min="0" value="5" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                    </div>
+                </div>
+
+                <!-- Datasheet-Link & Notizen -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Datasheet-URL (optional)</label>
+                    <input type="url" id="part-datasheet" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Notizen</label>
+                    <textarea id="part-notes" rows="2" placeholder="Pinout, Vorwärtsspannung, Lieferant..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none"></textarea>
+                </div>
+
+                <!-- Buttons -->
+                <div class="flex gap-2.5 pt-2 pb-4">
+                    <button type="button" id="delete-part-btn" onclick="deleteCurrentPart()" class="hidden px-4 py-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-semibold text-sm active:scale-95 transition-transform">
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    </button>
+                    <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-500/25 active:scale-[0.98] transition-all">
+                        Bauteil speichern
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: NEUES MAGAZIN / SCHRANK ==================== -->
+    <div id="cabinet-modal" class="fixed inset-0 z-[55] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeCabinetModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl p-5 animate-slide-up">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold">Neues Lagersystem / Magazin</h2>
+                <button onclick="closeCabinetModal()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveCabinet(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Name *</label>
+                    <input type="text" id="cab-name" required placeholder="z.B. Wandmagazin C" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Präfix *</label>
+                        <input type="text" id="cab-prefix" required maxlength="3" placeholder="C" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 uppercase font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Reihen *</label>
+                        <input type="number" id="cab-rows" required min="1" max="12" value="4" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Spalten *</label>
+                        <input type="number" id="cab-cols" required min="1" max="8" value="4" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md active:scale-[0.98] transition-all">
+                    Magazin anlegen
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+        <div class="relative bg-white dark:bg-slate-900 rounded-3xl p-5 w-full max-w-xs shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 flex items-center justify-center">
+                <i data-lucide="alert-circle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="text-base font-bold" id="confirm-title">Bestätigung</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="confirm-message"></p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Abbrechen</button>
+                <button id="confirm-ok-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold">Bestätigen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SYNC-KONFLIKT ==================== -->
+    <div id="conflict-modal" class="fixed inset-0 z-[65] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div class="relative bg-white dark:bg-slate-900 rounded-3xl p-5 w-full max-w-xs shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-3">
+            <h3 class="text-base font-bold">Unterschiedliche Stände</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Auf diesem Gerät und in Google Drive wurde etwas geändert. Welcher Stand soll gelten?</p>
+            <p class="text-xs font-semibold" id="conflict-info"></p>
+            <button id="conflict-remote" class="w-full py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold">Stand aus Drive laden</button>
+            <button id="conflict-local" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Stand dieses Geräts behalten</button>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-opacity duration-300">
+        <div class="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-full text-xs font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+            <span id="toast-message">Gespeichert</span>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIK ==================== -->
+    <script>
+        const STORAGE_KEY_PARTS = 'elektroinventar_parts_v2';
+        const STORAGE_KEY_CABINETS = 'elektroinventar_cabinets_v2';
+        const STORAGE_KEY_THEME = 'elektroinventar_theme_v2';
+
+        const CATEGORIES = [
+            { name: 'Widerstände', dot: 'bg-sky-500', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' },
+            { name: 'LEDs', dot: 'bg-amber-400', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+            { name: 'Kondensatoren', dot: 'bg-violet-500', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
+            { name: 'Transistoren/ICs', dot: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
+            { name: 'ICs / Mikrocontroller', dot: 'bg-cyan-500', badge: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300' },
+            { name: 'Dioden', dot: 'bg-rose-500', badge: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
+            { name: 'Stecker/Kabel', dot: 'bg-orange-500', badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300' },
+            { name: 'Sensoren', dot: 'bg-teal-500', badge: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' },
+            { name: 'Sonstiges', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' }
+        ];
+
+        const DEMO_CABINETS = [
+            { id: 'cab-a', name: 'Hauptmagazin A', prefix: 'A', rows: 4, cols: 4 },
+            { id: 'cab-b', name: 'SMD-Box B', prefix: 'B', rows: 3, cols: 3 }
+        ];
+
+        const DEMO_PARTS = [
+            // Gemischte Schublade A-1.1 (LEDs + Vorwiderstand)
+            { id: 'p-1', name: 'LED Rot 5mm diffus', category: 'LEDs', spec: 'Rot 2.0V 20mA', specs: { color: 'Rot', vf: '2.0', if_ma: '20' }, pkg: '5mm', quantity: 24, minQuantity: 10, cabinetId: 'cab-a', binCode: 'A-1.1', subLocation: 'Zip-Beutel #1', datasheet: '', notes: 'Klassische Status-LED, 20mA', image: null },
+            { id: 'p-2', name: 'LED Grün 5mm diffus', category: 'LEDs', spec: 'Grün 2.1V 20mA', specs: { color: 'Grün', vf: '2.1', if_ma: '20' }, pkg: '5mm', quantity: 6, minQuantity: 10, cabinetId: 'cab-a', binCode: 'A-1.1', subLocation: 'Zip-Beutel #2', datasheet: '', notes: 'Nachkaufen!', image: null },
+            { id: 'p-3', name: 'Widerstand 220 Ω 0.25W 1%', category: 'Widerstände', spec: '220 Ω 0.25W ±1%', specs: { value: '220', unit: 'Ω', power: '0.25W', tolerance: '±1%' }, pkg: 'Axial THT', quantity: 85, minQuantity: 20, cabinetId: 'cab-a', binCode: 'A-1.1', subLocation: 'Hinten lose (Vorwiderstand)', datasheet: '', notes: 'Metallschicht für 5V LEDs', image: null },
+
+            // Gemischte Schublade A-1.2 (Standard-Widerstände)
+            { id: 'p-4', name: 'Widerstand 10 kΩ 0.25W 1%', category: 'Widerstände', spec: '10 kΩ 0.25W ±1%', specs: { value: '10', unit: 'kΩ', power: '0.25W', tolerance: '±1%' }, pkg: 'Axial THT', quantity: 120, minQuantity: 25, cabinetId: 'cab-a', binCode: 'A-1.2', subLocation: 'Zip-Beutel A (Pull-Up)', datasheet: '', notes: '', image: null },
+            { id: 'p-5', name: 'Widerstand 1 kΩ 0.25W 1%', category: 'Widerstände', spec: '1 kΩ 0.25W ±1%', specs: { value: '1', unit: 'kΩ', power: '0.25W', tolerance: '±1%' }, pkg: 'Axial THT', quantity: 40, minQuantity: 20, cabinetId: 'cab-a', binCode: 'A-1.2', subLocation: 'Zip-Beutel B', datasheet: '', notes: '', image: null },
+
+            // Gemischte Schublade A-2.1 (Transistor + Diode)
+            { id: 'p-6', name: 'NPN Transistor BC547B', category: 'Transistoren/ICs', spec: 'NPN 45V 100mA', specs: { type: 'NPN', maxV: '45', maxI: '100mA' }, pkg: 'TO-92', quantity: 18, minQuantity: 10, cabinetId: 'cab-a', binCode: 'A-2.1', subLocation: 'Fach links', datasheet: 'https://www.onsemi.com/pdf/datasheet/bc546-d.pdf', notes: 'CBE Pinout beachten', image: null },
+            { id: 'p-7', name: 'Schaltdiode 1N4148', category: 'Dioden', spec: 'Gleichrichter 100V 200mA', specs: { type: 'Gleichrichter', maxV: '100', maxI: '200mA' }, pkg: 'DO-41', quantity: 4, minQuantity: 15, cabinetId: 'cab-a', binCode: 'A-2.1', subLocation: 'Kleiner Beutel rechts', datasheet: '', notes: 'Freilaufdiode / Signal', image: null },
+
+            // Weitere Schubladen in Hauptmagazin A
+            { id: 'p-8', name: 'Elko 100 µF 25V', category: 'Kondensatoren', spec: '100 µF 25V Elko', specs: { value: '100', unit: 'µF', voltage: '25V', capType: 'Elko' }, pkg: 'THT Radial', quantity: 14, minQuantity: 5, cabinetId: 'cab-a', binCode: 'A-2.3', subLocation: '', datasheet: '', notes: '105°C Low ESR', image: null },
+            { id: 'p-9', name: 'Timer-IC NE555P', category: 'ICs / Mikrocontroller', spec: '4.5-16V Timer/Oszillator', specs: { supplyV: '4.5-16V', desc: 'Timer/Oszillator' }, pkg: 'DIP-8', quantity: 5, minQuantity: 3, cabinetId: 'cab-a', binCode: 'A-3.2', subLocation: 'Auf ESD-Schaum', datasheet: '', notes: '', image: null },
+
+            // SMD-Box B
+            { id: 'p-10', name: 'Kerko 100 nF 50V X7R', category: 'Kondensatoren', spec: '100 nF 50V Keramik/MLCC', specs: { value: '100', unit: 'nF', voltage: '50V', capType: 'Keramik/MLCC' }, pkg: '0805', quantity: 190, minQuantity: 50, cabinetId: 'cab-b', binCode: 'B-1.1', subLocation: 'Gurtabschnitt', datasheet: '', notes: 'Abblockkondensator', image: null },
+            { id: 'p-11', name: 'MOSFET 2N7002 N-Ch', category: 'Transistoren/ICs', spec: 'N-Kanal MOSFET 60V 115mA', specs: { type: 'N-Kanal MOSFET', maxV: '60', maxI: '115mA' }, pkg: 'SOT-23', quantity: 12, minQuantity: 10, cabinetId: 'cab-b', binCode: 'B-1.1', subLocation: 'Zip-Beutel #1', datasheet: '', notes: 'Logic-Level', image: null }
+        ];
+
+        // App-Status
+        let cabinets = [];
+        let parts = [];
+        let activeCategory = 'Alle';
+        let onlyLowStock = false;
+        let activeCabinetId = 'cab-a';
+        let currentModalImage = null;
+        let confirmCallback = null;
+        let openBinContext = null; // { cabinetId, binCode }
+
+        function getCategoryMeta(name) {
+            return CATEGORIES.find(c => c.name === name) || CATEGORIES[CATEGORIES.length - 1];
+        }
+
+        function getBinCodesForCabinet(cab) {
+            const codes = [];
+            for (let r = 1; r <= cab.rows; r++) {
+                for (let c = 1; c <= cab.cols; c++) {
+                    codes.push(`${cab.prefix}-${r}.${c}`);
+                }
+            }
+            return codes;
+        }
+
+        function initApp() {
+            const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+
+            try {
+                const storedCabs = localStorage.getItem(STORAGE_KEY_CABINETS);
+                cabinets = storedCabs ? JSON.parse(storedCabs) : [...DEMO_CABINETS];
+            } catch (e) { cabinets = [...DEMO_CABINETS]; }
+
+            try {
+                const storedParts = localStorage.getItem(STORAGE_KEY_PARTS);
+                parts = storedParts ? JSON.parse(storedParts) : [...DEMO_PARTS];
+            } catch (e) { parts = [...DEMO_PARTS]; }
+
+            if (cabinets.length > 0 && !cabinets.find(c => c.id === activeCabinetId)) {
+                activeCabinetId = cabinets[0].id;
+            }
+
+            populateCategorySelect();
+            renderSettingsCategories();
+            renderAll();
+        }
+
+        function saveData(changed = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY_CABINETS, JSON.stringify(cabinets));
+                localStorage.setItem(STORAGE_KEY_PARTS, JSON.stringify(parts));
+                if (changed) DriveSync.markChanged();
+            } catch (e) {
+                showToast('Speicherlimit erreicht! Bitte Fotos verkleinern.');
+            }
+        }
+
+        function renderAll() {
+            renderStats();
+            renderCategoryChips();
+            renderParts();
+            renderCabinetTabs();
+            renderCabinetGrid();
+            lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+        }
+
+        function switchTab(tab) {
+            ['parts', 'cabinets', 'settings'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+                const navBtn = document.getElementById(`nav-${v}`);
+                if (navBtn) {
+                    navBtn.classList.toggle('text-brand-600', v === tab);
+                    navBtn.classList.toggle('dark:text-brand-400', v === tab);
+                    navBtn.classList.toggle('text-slate-400', v !== tab);
+                    navBtn.classList.toggle('dark:text-slate-500', v !== tab);
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+        }
+
+        // ==================== STATISTIKEN ====================
+        function renderStats() {
+            const totalPieces = parts.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
+            const usedBins = new Set(parts.map(p => `${p.cabinetId}:${p.binCode}`)).size;
+            const lowStockCount = parts.filter(p => Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0).length;
+
+            document.getElementById('stat-total-types').textContent = parts.length;
+            document.getElementById('stat-used-bins').textContent = usedBins;
+            document.getElementById('stat-low-stock').textContent = lowStockCount;
+            document.getElementById('header-subtitle').textContent = `${cabinets.length} Magazine • ${totalPieces} Teile gesamt`;
+
+            const lowCard = document.getElementById('stat-low-stock-card');
+            document.getElementById('stat-low-stock').classList.toggle('text-amber-600', lowStockCount > 0);
+            document.getElementById('stat-low-stock').classList.toggle('dark:text-amber-400', lowStockCount > 0);
+            lowCard.classList.toggle('ring-2', onlyLowStock);
+            lowCard.classList.toggle('ring-amber-500', onlyLowStock);
+
+            const banner = document.getElementById('active-filter-banner');
+            banner.classList.toggle('hidden', !onlyLowStock);
+            banner.classList.toggle('flex', onlyLowStock);
+        }
+
+        // ==================== BAUTEILE-LISTE ====================
+        function renderCategoryChips() {
+            const container = document.getElementById('category-chips-container');
+            const names = ['Alle', ...CATEGORIES.map(c => c.name)];
+            container.innerHTML = names.map(name => {
+                const isActive = name === activeCategory;
+                const dot = name !== 'Alle' ? `<span class="w-2 h-2 rounded-full ${getCategoryMeta(name).dot}"></span>` : '';
+                return `
+                    <button onclick="selectCategory('${escapeHtml(name)}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all border ${
+                        isActive
+                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                    }">${dot}${escapeHtml(name)}</button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            activeCategory = cat;
+            renderCategoryChips();
+            renderParts();
+        }
+
+        function toggleLowStockFilter() {
+            onlyLowStock = !onlyLowStock;
+            renderStats();
+            renderParts();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            renderParts();
+        }
+
+        function renderParts() {
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            document.getElementById('clear-search-btn').classList.toggle('hidden', !query);
+
+            const filtered = parts.filter(p => {
+                if (activeCategory !== 'Alle' && p.category !== activeCategory) return false;
+                if (onlyLowStock && !(Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0)) return false;
+                if (query) {
+                    const specsStr = p.specs ? Object.values(p.specs).join(' ') : '';
+                    const hay = `${p.name} ${p.spec || ''} ${specsStr} ${p.pkg || ''} ${p.category} ${p.binCode} ${p.subLocation || ''} ${p.notes || ''}`.toLowerCase();
+                    if (!hay.includes(query) && !hay.replace(/\s+/g, '').includes(query.replace(/\s+/g, ''))) return false;
+                }
+                return true;
+            });
+
+            const listEl = document.getElementById('parts-list');
+            const emptyEl = document.getElementById('empty-state');
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = filtered.map(p => {
+                const isLow = Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0;
+                const meta = getCategoryMeta(p.category);
+                const binCount = parts.filter(x => x.cabinetId === p.cabinetId && x.binCode === p.binCode).length;
+                const specBadges = formatSpecBadges(p.category, p.specs, p.spec);
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border ${isLow ? 'border-amber-300 dark:border-amber-700/80' : 'border-slate-200/80 dark:border-slate-800'} p-3.5 shadow-sm">
+                        <div class="flex items-start gap-3">
+                            <!-- Klickbarer Schubladen-Badge -->
+                            <button onclick="jumpToBin('${p.cabinetId}', '${escapeHtml(p.binCode)}')" class="shrink-0 w-16 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center active:scale-95 transition-transform" title="In Raster-Ansicht zeigen">
+                                <span class="font-mono text-xs font-bold text-brand-700 dark:text-brand-400">${escapeHtml(p.binCode)}</span>
+                                ${binCount > 1 ? `<span class="text-[9px] text-slate-500 font-medium">${binCount} Typen</span>` : `<span class="text-[9px] text-slate-400">Einzel</span>`}
+                            </button>
+
+                            <!-- Infos -->
+                            <div onclick="openPartModal('${p.id}')" class="flex-1 min-w-0 cursor-pointer">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h3 class="text-sm font-bold truncate">${escapeHtml(p.name)}</h3>
+                                    ${isLow ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Niedrig</span>` : ''}
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${meta.badge}">${escapeHtml(p.category)}</span>
+                                    ${specBadges.map(b => `<span class="px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/30 border border-brand-200/60 dark:border-brand-800/50 font-mono text-[10px] font-semibold text-brand-700 dark:text-brand-300">${escapeHtml(b)}</span>`).join('')}
+                                    ${p.pkg ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-500">${escapeHtml(p.pkg)}</span>` : ''}
+                                </div>
+                                ${p.subLocation ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1"><i data-lucide="shopping-bag" class="w-3 h-3"></i>${escapeHtml(p.subLocation)}</div>` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Quick-Controls (+/-) -->
+                        <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
+                            <div class="flex items-center gap-2">
+                                ${p.datasheet ? `<a href="${escapeHtml(p.datasheet)}" target="_blank" rel="noopener" class="text-[11px] text-brand-600 dark:text-brand-400 font-semibold flex items-center gap-1 hover:underline"><i data-lucide="external-link" class="w-3 h-3"></i>Datasheet</a>` : `<span class="text-[11px] text-slate-400">Min: ${p.minQuantity || 0} Stk.</span>`}
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="adjustQuantity('${p.id}', -1)" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge -1">
+                                    <i data-lucide="minus" class="w-4 h-4"></i>
+                                </button>
+                                <span class="w-10 text-center text-sm font-bold ${isLow ? 'text-amber-600 dark:text-amber-400' : ''}">${p.quantity}</span>
+                                <button onclick="adjustQuantity('${p.id}', 1)" class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900/50 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge +1">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function adjustQuantity(id, delta) {
+            const part = parts.find(p => p.id === id);
+            if (!part) return;
+            const newQty = Math.max(0, Number(part.quantity) + delta);
+            if (newQty !== part.quantity) {
+                part.quantity = newQty;
+                saveData();
+                renderAll();
+                if (openBinContext) renderBinModalContent(openBinContext.cabinetId, openBinContext.binCode);
+            }
+        }
+
+        // ==================== SCHRÄNKE / GRID VIEW ====================
+        function renderCabinetTabs() {
+            const container = document.getElementById('cabinet-tabs-container');
+            container.innerHTML = cabinets.map(cab => {
+                const isActive = cab.id === activeCabinetId;
+                return `
+                    <button onclick="selectCabinet('${cab.id}')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                        isActive
+                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                    }">${escapeHtml(cab.name)}</button>
+                `;
+            }).join('');
+        }
+
+        function selectCabinet(cabId) {
+            activeCabinetId = cabId;
+            renderCabinetTabs();
+            renderCabinetGrid();
+        }
+
+        function renderCabinetGrid(highlightBinCode = null) {
+            const cab = cabinets.find(c => c.id === activeCabinetId);
+            const grid = document.getElementById('cabinet-grid');
+            if (!cab) {
+                grid.innerHTML = '<p class="text-xs text-slate-400">Kein Magazin vorhanden.</p>';
+                return;
+            }
+
+            document.getElementById('active-cabinet-title').textContent = cab.name;
+            document.getElementById('active-cabinet-meta').textContent = `${cab.rows} Reihen × ${cab.cols} Spalten (${cab.rows * cab.cols} Schubladen)`;
+
+            grid.style.gridTemplateColumns = `repeat(${cab.cols}, minmax(0, 1fr))`;
+
+            const codes = getBinCodesForCabinet(cab);
+            grid.innerHTML = codes.map(code => {
+                const binParts = parts.filter(p => p.cabinetId === cab.id && p.binCode === code);
+                const hasLow = binParts.some(p => Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0);
+                const uniqueCats = [...new Set(binParts.map(p => p.category))];
+                const dots = uniqueCats.slice(0, 5).map(cat => `<span class="w-2 h-2 rounded-full ${getCategoryMeta(cat).dot}"></span>`).join('');
+                const isHighlight = highlightBinCode === code;
+
+                return `
+                    <button
+                        onclick="openBinModal('${cab.id}', '${code}')"
+                        class="min-h-[72px] p-2 rounded-xl border text-left flex flex-col justify-between transition-all active:scale-95 ${
+                            hasLow
+                            ? 'bg-amber-50/70 dark:bg-amber-950/30 border-2 border-amber-500'
+                            : binParts.length > 0
+                                ? 'bg-slate-50 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 hover:border-brand-500'
+                                : 'bg-white dark:bg-slate-900 border-dashed border-slate-200 dark:border-slate-800 opacity-70'
+                        } ${isHighlight ? 'bin-highlight ring-2 ring-brand-500' : ''}"
+                    >
+                        <div class="flex items-center justify-between w-full">
+                            <span class="font-mono text-[11px] font-bold ${hasLow ? 'text-amber-700 dark:text-amber-300' : 'text-slate-700 dark:text-slate-200'}">${code}</span>
+                            ${hasLow ? `<i data-lucide="alert-triangle" class="w-3 h-3 text-amber-500"></i>` : ''}
+                        </div>
+                        <div class="mt-1">
+                            ${binParts.length > 0
+                                ? `<div class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 leading-tight">${binParts.length} ${binParts.length === 1 ? 'Typ' : 'Typen'}</div>
+                                   <div class="flex items-center gap-1 mt-1 flex-wrap">${dots}</div>`
+                                : `<span class="text-[10px] text-slate-400">Leer</span>`
+                            }
+                        </div>
+                    </button>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function jumpToBin(cabId, binCode) {
+            activeCabinetId = cabId;
+            switchTab('cabinets');
+            setTimeout(() => {
+                renderCabinetGrid(binCode);
+            }, 50);
+        }
+
+        // ==================== BIN DETAIL DRAWER ====================
+        function openBinModal(cabinetId, binCode) {
+            openBinContext = { cabinetId, binCode };
+            const cab = cabinets.find(c => c.id === cabinetId);
+            document.getElementById('bin-modal-code').textContent = binCode;
+            document.getElementById('bin-modal-title').textContent = cab ? cab.name : 'Schublade';
+            document.getElementById('bin-modal-add-btn').onclick = () => {
+                openPartModal(null, cabinetId, binCode);
+            };
+            renderBinModalContent(cabinetId, binCode);
+            document.getElementById('bin-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeBinModal() {
+            openBinContext = null;
+            document.getElementById('bin-modal').classList.add('hidden');
+        }
+
+        function renderBinModalContent(cabinetId, binCode) {
+            const binParts = parts.filter(p => p.cabinetId === cabinetId && p.binCode === binCode);
+            document.getElementById('bin-modal-subtitle').textContent = binParts.length === 0
+                ? 'Diese Schublade ist leer'
+                : `${binParts.length} ${binParts.length === 1 ? 'Bauteil' : 'gemischte Bauteile'} in dieser Schublade`;
+
+            const list = document.getElementById('bin-modal-list');
+            if (binParts.length === 0) {
+                list.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">Noch keine Bauteile in <b>${binCode}</b>.<br>Tippe unten auf „Weiteres Bauteil“.</div>`;
+                return;
+            }
+
+            list.innerHTML = binParts.map(p => {
+                const isLow = Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0;
+                const meta = getCategoryMeta(p.category);
+                const specBadges = formatSpecBadges(p.category, p.specs, p.spec);
+                return `
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border ${isLow ? 'border-amber-400' : 'border-slate-200 dark:border-slate-700'} flex items-center justify-between gap-2">
+                        <div onclick="openPartModal('${p.id}')" class="flex-1 min-w-0 cursor-pointer">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full shrink-0 ${meta.dot}"></span>
+                                <span class="text-sm font-bold truncate">${escapeHtml(p.name)}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-1">
+                                ${specBadges.map(b => `<span class="px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/30 font-mono text-[10px] font-semibold text-brand-700 dark:text-brand-300">${escapeHtml(b)}</span>`).join('')}
+                                ${p.pkg ? `<span class="text-[10px] font-mono text-slate-400">${escapeHtml(p.pkg)}</span>` : ''}
+                                ${p.subLocation ? `<span class="text-brand-600 dark:text-brand-400 font-medium">• ${escapeHtml(p.subLocation)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="adjustQuantity('${p.id}', -1)" class="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge -1">
+                                <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <span class="w-8 text-center text-sm font-bold ${isLow ? 'text-amber-600 dark:text-amber-400' : ''}">${p.quantity}</span>
+                            <button onclick="adjustQuantity('${p.id}', 1)" class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 border border-brand-200/70 dark:border-brand-800 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge +1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // ==================== DYNAMISCHE TECHNISCHE WERTE (SPECS) ====================
+        function formatSpecBadges(category, specs, fallbackSpec = '') {
+            if (!specs || typeof specs !== 'object' || Object.keys(specs).length === 0) {
+                return fallbackSpec ? [fallbackSpec] : [];
+            }
+            const badges = [];
+            if (category === 'Widerstände') {
+                if (specs.value) badges.push(`${specs.value} ${specs.unit || 'Ω'}`);
+                if (specs.power) badges.push(specs.power);
+                if (specs.tolerance) badges.push(specs.tolerance);
+            } else if (category === 'Kondensatoren') {
+                if (specs.value) badges.push(`${specs.value} ${specs.unit || 'µF'}`);
+                if (specs.voltage) badges.push(specs.voltage);
+                if (specs.capType) badges.push(specs.capType);
+            } else if (category === 'LEDs') {
+                if (specs.color) badges.push(specs.color);
+                if (specs.vf) badges.push(`${specs.vf}V`);
+                if (specs.if_ma) badges.push(`${specs.if_ma}mA`);
+            } else if (category === 'Dioden') {
+                if (specs.type) badges.push(specs.type);
+                if (specs.maxV) badges.push(`${specs.maxV}V`);
+                if (specs.maxI) badges.push(specs.maxI);
+            } else if (category === 'Transistoren/ICs') {
+                if (specs.type) badges.push(specs.type);
+                if (specs.maxV) badges.push(`${specs.maxV}V`);
+                if (specs.maxI) badges.push(specs.maxI);
+            } else if (category === 'ICs / Mikrocontroller') {
+                if (specs.supplyV) badges.push(specs.supplyV);
+                if (specs.desc) badges.push(specs.desc);
+            } else {
+                if (specs.custom) badges.push(specs.custom);
+            }
+            return badges.length > 0 ? badges : (fallbackSpec ? [fallbackSpec] : []);
+        }
+
+        function renderDynamicSpecFields(existingSpecs = {}) {
+            const cat = document.getElementById('part-category').value;
+            document.getElementById('dynamic-spec-cat-label').textContent = cat;
+            const container = document.getElementById('dynamic-spec-fields');
+            const s = existingSpecs || {};
+
+            if (cat === 'Widerstände') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="col-span-2">
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Widerstandswert</label>
+                            <input type="text" id="spec-value" oninput="updateSpecPreview()" value="${escapeHtml(s.value || '')}" placeholder="z.B. 10 oder 220" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Einheit</label>
+                            <select id="spec-unit" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                                <option value="Ω" ${s.unit === 'Ω' ? 'selected' : ''}>Ω</option>
+                                <option value="kΩ" ${(!s.unit || s.unit === 'kΩ') ? 'selected' : ''}>kΩ</option>
+                                <option value="MΩ" ${s.unit === 'MΩ' ? 'selected' : ''}>MΩ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Leistung</label>
+                            <input type="text" id="spec-power" list="power-list" oninput="updateSpecPreview()" value="${escapeHtml(s.power || '')}" placeholder="z.B. 0.25W" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                            <datalist id="power-list"><option value="0.125W"><option value="0.25W"><option value="0.5W"><option value="1W"><option value="2W"><option value="5W"></datalist>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Toleranz</label>
+                            <select id="spec-tolerance" onchange="updateSpecPreview()" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                                <option value="">–</option>
+                                <option value="±1%" ${s.tolerance === '±1%' ? 'selected' : ''}>±1%</option>
+                                <option value="±5%" ${s.tolerance === '±5%' ? 'selected' : ''}>±5%</option>
+                                <option value="±0.1%" ${s.tolerance === '±0.1%' ? 'selected' : ''}>±0.1%</option>
+                                <option value="±10%" ${s.tolerance === '±10%' ? 'selected' : ''}>±10%</option>
+                            </select>
+                        </div>
+                    </div>`;
+            } else if (cat === 'Kondensatoren') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="col-span-2">
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Kapazität</label>
+                            <input type="text" id="spec-value" oninput="updateSpecPreview()" value="${escapeHtml(s.value || '')}" placeholder="z.B. 100" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Einheit</label>
+                            <select id="spec-unit" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                                <option value="pF" ${s.unit === 'pF' ? 'selected' : ''}>pF</option>
+                                <option value="nF" ${s.unit === 'nF' ? 'selected' : ''}>nF</option>
+                                <option value="µF" ${(!s.unit || s.unit === 'µF') ? 'selected' : ''}>µF</option>
+                                <option value="mF" ${s.unit === 'mF' ? 'selected' : ''}>mF</option>
+                                <option value="F" ${s.unit === 'F' ? 'selected' : ''}>F</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Spannungsfestigkeit (V)</label>
+                            <input type="text" id="spec-voltage" list="volt-list" oninput="updateSpecPreview()" value="${escapeHtml(s.voltage || '')}" placeholder="z.B. 25V" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                            <datalist id="volt-list"><option value="6.3V"><option value="10V"><option value="16V"><option value="25V"><option value="35V"><option value="50V"><option value="63V"><option value="100V"><option value="250V"><option value="400V"></datalist>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Typ / Dielektrikum</label>
+                            <select id="spec-capType" onchange="updateSpecPreview()" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                                <option value="">–</option>
+                                <option value="Keramik/MLCC" ${s.capType === 'Keramik/MLCC' ? 'selected' : ''}>Keramik/MLCC</option>
+                                <option value="Elko" ${s.capType === 'Elko' ? 'selected' : ''}>Elko</option>
+                                <option value="Tantal" ${s.capType === 'Tantal' ? 'selected' : ''}>Tantal</option>
+                                <option value="Folie" ${s.capType === 'Folie' ? 'selected' : ''}>Folie</option>
+                            </select>
+                        </div>
+                    </div>`;
+            } else if (cat === 'LEDs') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Farbe</label>
+                            <select id="spec-color" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                                <option value="">–</option>
+                                ${['Rot','Grün','Blau','Gelb','Warmweiß','Kaltweiß','RGB','IR','UV'].map(c => `<option value="${c}" ${s.color === c ? 'selected' : ''}>${c}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Flusssp. Vf (V)</label>
+                            <input type="text" id="spec-vf" oninput="updateSpecPreview()" value="${escapeHtml(s.vf || '')}" placeholder="z.B. 2.0" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Strom If (mA)</label>
+                            <input type="text" id="spec-if" oninput="updateSpecPreview()" value="${escapeHtml(s.if_ma || '')}" placeholder="z.B. 20" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                    </div>`;
+            } else if (cat === 'Dioden') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Typ</label>
+                            <select id="spec-type" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                                <option value="">–</option>
+                                ${['Gleichrichter','Schottky','Zener','TVS'].map(t => `<option value="${t}" ${s.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Max. V</label>
+                            <input type="text" id="spec-maxV" oninput="updateSpecPreview()" value="${escapeHtml(s.maxV || '')}" placeholder="z.B. 100" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Max. Strom</label>
+                            <input type="text" id="spec-maxI" oninput="updateSpecPreview()" value="${escapeHtml(s.maxI || '')}" placeholder="z.B. 1A / 200mA" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                    </div>`;
+            } else if (cat === 'Transistoren/ICs') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Typ</label>
+                            <select id="spec-type" onchange="updateSpecPreview()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                                <option value="">–</option>
+                                ${['NPN','PNP','N-Kanal MOSFET','P-Kanal MOSFET'].map(t => `<option value="${t}" ${s.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Max. V</label>
+                            <input type="text" id="spec-maxV" oninput="updateSpecPreview()" value="${escapeHtml(s.maxV || '')}" placeholder="z.B. 45" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Max. Strom</label>
+                            <input type="text" id="spec-maxI" oninput="updateSpecPreview()" value="${escapeHtml(s.maxI || '')}" placeholder="z.B. 100mA" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                    </div>`;
+            } else if (cat === 'ICs / Mikrocontroller') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Versorgungsspannung</label>
+                            <input type="text" id="spec-supplyV" oninput="updateSpecPreview()" value="${escapeHtml(s.supplyV || '')}" placeholder="z.B. 3.3V, 5V, 3.3-5V" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Funktion / Beschreibung</label>
+                            <input type="text" id="spec-desc" oninput="updateSpecPreview()" value="${escapeHtml(s.desc || '')}" placeholder="z.B. Timer, OpAmp" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                        </div>
+                    </div>`;
+            } else {
+                container.innerHTML = `
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Wert / Spezifikation</label>
+                        <input type="text" id="spec-custom" oninput="updateSpecPreview()" value="${escapeHtml(s.custom || document.getElementById('part-spec').value || '')}" placeholder="Freier Wert / Beschreibung" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>`;
+            }
+            updateSpecPreview();
+        }
+
+        function collectSpecsFromForm(cat) {
+            const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+            if (cat === 'Widerstände') return { value: val('spec-value'), unit: val('spec-unit'), power: val('spec-power'), tolerance: val('spec-tolerance') };
+            if (cat === 'Kondensatoren') return { value: val('spec-value'), unit: val('spec-unit'), voltage: val('spec-voltage'), capType: val('spec-capType') };
+            if (cat === 'LEDs') return { color: val('spec-color'), vf: val('spec-vf'), if_ma: val('spec-if') };
+            if (cat === 'Dioden' || cat === 'Transistoren/ICs') return { type: val('spec-type'), maxV: val('spec-maxV'), maxI: val('spec-maxI') };
+            if (cat === 'ICs / Mikrocontroller') return { supplyV: val('spec-supplyV'), desc: val('spec-desc') };
+            return { custom: val('spec-custom') };
+        }
+
+        function updateSpecPreview() {
+            const cat = document.getElementById('part-category').value;
+            const specs = collectSpecsFromForm(cat);
+            const badges = formatSpecBadges(cat, specs, '');
+            const pkg = document.getElementById('part-package').value.trim();
+            const preview = document.getElementById('spec-live-preview');
+
+            if (badges.length === 0 && !pkg) {
+                preview.innerHTML = '<span class="text-[11px] text-slate-400 italic">Werte eingeben für Vorschau...</span>';
+                return;
+            }
+            preview.innerHTML =
+                badges.map(b => `<span class="px-2 py-0.5 rounded bg-brand-100 dark:bg-brand-900/40 font-mono text-[11px] font-semibold text-brand-700 dark:text-brand-300">${escapeHtml(b)}</span>`).join('') +
+                (pkg ? `<span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono text-[11px] text-slate-700 dark:text-slate-200">${escapeHtml(pkg)}</span>` : '');
+        }
+
+        // ==================== PART MODAL (ADD / EDIT) ====================
+        function populateCategorySelect() {
+            const sel = document.getElementById('part-category');
+            sel.innerHTML = CATEGORIES.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+        }
+
+        function populateCabinetSelect(selectedCabId = null) {
+            const sel = document.getElementById('part-cabinet');
+            sel.innerHTML = cabinets.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+            if (selectedCabId) sel.value = selectedCabId;
+        }
+
+        function populateBinSelect(selectedBinCode = null) {
+            const cabId = document.getElementById('part-cabinet').value;
+            const cab = cabinets.find(c => c.id === cabId);
+            const sel = document.getElementById('part-bin');
+            if (!cab) { sel.innerHTML = ''; return; }
+            const codes = getBinCodesForCabinet(cab);
+            sel.innerHTML = codes.map(code => `<option value="${code}">${code}</option>`).join('');
+            if (selectedBinCode && codes.includes(selectedBinCode)) sel.value = selectedBinCode;
+        }
+
+        function openPartModal(id = null, presetCabinetId = null, presetBinCode = null) {
+            document.getElementById('part-form').reset();
+            const deleteBtn = document.getElementById('delete-part-btn');
+
+            if (id) {
+                const p = parts.find(x => x.id === id);
+                if (!p) return;
+                document.getElementById('part-modal-title').textContent = 'Bauteil bearbeiten';
+                document.getElementById('part-id').value = p.id;
+                document.getElementById('part-name').value = p.name;
+                document.getElementById('part-category').value = p.category;
+                document.getElementById('part-package').value = p.pkg || '';
+                document.getElementById('part-spec').value = p.spec || '';
+                renderDynamicSpecFields(p.specs || {});
+                populateCabinetSelect(p.cabinetId);
+                populateBinSelect(p.binCode);
+                document.getElementById('part-sublocation').value = p.subLocation || '';
+                document.getElementById('part-quantity').value = p.quantity;
+                document.getElementById('part-min-quantity').value = p.minQuantity ?? 5;
+                document.getElementById('part-datasheet').value = p.datasheet || '';
+                document.getElementById('part-notes').value = p.notes || '';
+                currentModalImage = p.image || null;
+                deleteBtn.classList.remove('hidden');
+            } else {
+                document.getElementById('part-modal-title').textContent = 'Neues Bauteil';
+                document.getElementById('part-id').value = '';
+                document.getElementById('part-spec').value = '';
+                renderDynamicSpecFields({});
+                populateCabinetSelect(presetCabinetId || activeCabinetId);
+                populateBinSelect(presetBinCode);
+                currentModalImage = null;
+                deleteBtn.classList.add('hidden');
+            }
+            updateImagePreview();
+            document.getElementById('part-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closePartModal() {
+            document.getElementById('part-modal').classList.add('hidden');
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const MAX = 260;
+                    let w = img.width, h = img.height;
+                    if (w > h && w > MAX) { h *= MAX / w; w = MAX; }
+                    else if (h > MAX) { w *= MAX / h; h = MAX; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    currentModalImage = canvas.toDataURL('image/jpeg', 0.65);
+                    updateImagePreview();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearPartImage() {
+            currentModalImage = null;
+            updateImagePreview();
+        }
+
+        function updateImagePreview() {
+            const preview = document.getElementById('part-image-preview');
+            const rmBtn = document.getElementById('remove-image-btn');
+            if (currentModalImage) {
+                preview.innerHTML = `<img src="${currentModalImage}" class="w-full h-full object-cover">`;
+                rmBtn.classList.remove('hidden');
+            } else {
+                preview.innerHTML = '⚡';
+                rmBtn.classList.add('hidden');
+            }
+        }
+
+        function savePart(e) {
+            e.preventDefault();
+            const id = document.getElementById('part-id').value;
+            const cat = document.getElementById('part-category').value;
+            const specs = collectSpecsFromForm(cat);
+            const specSummary = formatSpecBadges(cat, specs, '').join(' ');
+
+            const newPart = {
+                id: id || 'p-' + Date.now(),
+                name: document.getElementById('part-name').value.trim(),
+                category: cat,
+                pkg: document.getElementById('part-package').value.trim(),
+                spec: specSummary,
+                specs: specs,
+                cabinetId: document.getElementById('part-cabinet').value,
+                binCode: document.getElementById('part-bin').value,
+                subLocation: document.getElementById('part-sublocation').value.trim(),
+                quantity: Number(document.getElementById('part-quantity').value) || 0,
+                minQuantity: Number(document.getElementById('part-min-quantity').value) || 0,
+                datasheet: document.getElementById('part-datasheet').value.trim(),
+                notes: document.getElementById('part-notes').value.trim(),
+                image: currentModalImage
+            };
+
+            if (id) {
+                const idx = parts.findIndex(p => p.id === id);
+                if (idx !== -1) parts[idx] = newPart;
+                showToast('Bauteil aktualisiert');
+            } else {
+                parts.unshift(newPart);
+                showToast(`In Schublade ${newPart.binCode} abgelegt`);
+            }
+
+            saveData();
+            closePartModal();
+            renderAll();
+            if (openBinContext) renderBinModalContent(openBinContext.cabinetId, openBinContext.binCode);
+        }
+
+        function deleteCurrentPart() {
+            const id = document.getElementById('part-id').value;
+            if (!id) return;
+            openConfirmModal('Bauteil löschen?', 'Möchtest du dieses Bauteil dauerhaft entfernen?', () => {
+                parts = parts.filter(p => p.id !== id);
+                saveData();
+                closePartModal();
+                renderAll();
+                if (openBinContext) renderBinModalContent(openBinContext.cabinetId, openBinContext.binCode);
+                showToast('Bauteil gelöscht');
+            });
+        }
+
+        // ==================== CABINET MODAL ====================
+        function openCabinetModal() {
+            document.getElementById('cab-name').value = '';
+            document.getElementById('cab-prefix').value = String.fromCharCode(65 + cabinets.length);
+            document.getElementById('cabinet-modal').classList.remove('hidden');
+        }
+
+        function closeCabinetModal() {
+            document.getElementById('cabinet-modal').classList.add('hidden');
+        }
+
+        function saveCabinet(e) {
+            e.preventDefault();
+            const newCab = {
+                id: 'cab-' + Date.now(),
+                name: document.getElementById('cab-name').value.trim(),
+                prefix: document.getElementById('cab-prefix').value.trim().toUpperCase(),
+                rows: Math.min(12, Math.max(1, Number(document.getElementById('cab-rows').value) || 4)),
+                cols: Math.min(8, Math.max(1, Number(document.getElementById('cab-cols').value) || 4))
+            };
+            cabinets.push(newCab);
+            activeCabinetId = newCab.id;
+            saveData();
+            closeCabinetModal();
+            renderAll();
+            showToast(`Magazin "${newCab.name}" erstellt`);
+        }
+
+        function deleteActiveCabinetPrompt() {
+            if (cabinets.length <= 1) {
+                showToast('Mindestens ein Magazin erforderlich');
+                return;
+            }
+            const cab = cabinets.find(c => c.id === activeCabinetId);
+            if (!cab) return;
+            openConfirmModal('Magazin löschen?', `"${cab.name}" und die Zuordnung der darin liegenden Bauteile werden entfernt.`, () => {
+                cabinets = cabinets.filter(c => c.id !== cab.id);
+                parts = parts.filter(p => p.cabinetId !== cab.id);
+                activeCabinetId = cabinets[0].id;
+                saveData();
+                renderAll();
+                showToast('Magazin gelöscht');
+            });
+        }
+
+        // ==================== SETTINGS / EXPORT ====================
+        function renderSettingsCategories() {
+            const container = document.getElementById('settings-categories-list');
+            container.innerHTML = CATEGORIES.map(c => `
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 ${c.badge}">
+                    <span class="w-2 h-2 rounded-full ${c.dot}"></span>${escapeHtml(c.name)}
+                </span>
+            `).join('');
+        }
+
+        function exportCSV() {
+            const headers = ['Name', 'Kategorie', 'Wert/Spec', 'SpecsJSON', 'Bauform', 'Stueckzahl', 'Mindestbestand', 'Magazin', 'Schublade', 'Beutel-Hinweis', 'Datasheet', 'Notizen'];
+            const rows = parts.map(p => {
+                const cab = cabinets.find(c => c.id === p.cabinetId);
+                const specText = formatSpecBadges(p.category, p.specs, p.spec).join(' ');
+                return [
+                    `"${(p.name || '').replace(/"/g, '""')}"`,
+                    `"${(p.category || '').replace(/"/g, '""')}"`,
+                    `"${specText.replace(/"/g, '""')}"`,
+                    `"${JSON.stringify(p.specs || {}).replace(/"/g, '""')}"`,
+                    `"${(p.pkg || '').replace(/"/g, '""')}"`,
+                    p.quantity,
+                    p.minQuantity || 0,
+                    `"${(cab ? cab.name : '').replace(/"/g, '""')}"`,
+                    `"${(p.binCode || '').replace(/"/g, '""')}"`,
+                    `"${(p.subLocation || '').replace(/"/g, '""')}"`,
+                    `"${(p.datasheet || '').replace(/"/g, '""')}"`,
+                    `"${(p.notes || '').replace(/"/g, '""')}"`
+                ];
+            });
+            downloadFile('\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n'), 'elektroinventar.csv', 'text/csv;charset=utf-8;');
+            showToast('CSV exportiert');
+        }
+
+        function exportJSON() {
+            downloadFile(JSON.stringify({ version: 2, cabinets, parts }, null, 2), 'elektroinventar-backup.json', 'application/json');
+            showToast('JSON-Backup gespeichert');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.cabinets) && Array.isArray(data.parts)) {
+                        cabinets = data.cabinets;
+                        parts = data.parts;
+                        activeCabinetId = cabinets[0]?.id || 'cab-a';
+                        saveData();
+                        renderAll();
+                        showToast('Backup erfolgreich importiert');
+                        switchTab('parts');
+                    } else {
+                        showToast('Ungültiges Backup-Format');
+                    }
+                } catch {
+                    showToast('Fehler beim Importieren');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function resetDemoDataPrompt() {
+            openConfirmModal('Beispieldaten zurücksetzen?', 'Alle aktuellen Daten werden durch Hauptmagazin A, SMD-Box B und die Demo-Bauteile ersetzt.', () => {
+                cabinets = [...DEMO_CABINETS];
+                parts = [...DEMO_PARTS];
+                activeCabinetId = 'cab-a';
+                saveData();
+                renderAll();
+                showToast('Beispieldaten wiederhergestellt');
+                switchTab('cabinets');
+            });
+        }
+
+        function downloadFile(content, filename, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ==================== HELFER ====================
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            document.getElementById('confirm-modal').classList.add('flex');
+            document.getElementById('confirm-ok-btn').onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('confirm-modal').classList.remove('flex');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+    <script src="config.js"></script>
+    <script src="drive-sync.js"></script>
+</body>
+</html>
