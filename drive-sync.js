@@ -131,7 +131,8 @@ const DriveSync = (() => {
         if (!remote) { await upload(null); return; }
 
         const dirty = state.localRev !== state.syncedRev;
-        if (remote.id === state.fileId && remote.md5Checksum === state.md5) {
+        const hasLocalData = localStorage.getItem('elektroinventar_parts_v2') !== null;
+        if (hasLocalData && remote.id === state.fileId && remote.md5Checksum === state.md5) {
             if (dirty) await upload(remote.id);
             return;
         }
@@ -145,7 +146,7 @@ const DriveSync = (() => {
             if (await askConflict(data) === 'local') { await upload(remote.id); return; }
             localStorage.setItem(KEY_BACKUP, JSON.stringify({ version: 2, cabinets, parts }));
         }
-        if (!same) applyRemote(data);
+        if (!same || !hasLocalData) applyRemote(data);
         patchState({ fileId: remote.id, md5: remote.md5Checksum, syncedRev: loadState().localRev });
     }
 

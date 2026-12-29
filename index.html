@@ -194,7 +194,7 @@
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <h2 class="text-base font-bold flex items-center gap-2" id="active-cabinet-title">Hauptmagazin A</h2>
+                        <h2 class="text-base font-bold flex items-center gap-2" id="active-cabinet-title">Magazin A</h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400" id="active-cabinet-meta">4 Reihen × 4 Spalten (16 Schubladen)</p>
                     </div>
                     <button onclick="deleteActiveCabinetPrompt()" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors" title="Magazin löschen">
@@ -314,13 +314,6 @@
                     <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
                 </button>
 
-                <button onclick="resetDemoDataPrompt()" class="w-full flex items-center gap-3 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 transition-colors text-left border border-rose-200/60 dark:border-rose-900/50">
-                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
-                    <div>
-                        <div class="text-sm font-semibold">Beispieldaten zurücksetzen</div>
-                        <div class="text-[11px] text-rose-500/80">Stellt Hauptmagazin A, SMD-Box B & Demo-Bauteile her</div>
-                    </div>
-                </button>
             </div>
 
             <div class="text-center text-xs text-slate-400 py-2">
@@ -581,6 +574,20 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: BELEGTES MAGAZIN LÖSCHEN ==================== -->
+    <div id="delete-cab-modal" class="fixed inset-0 z-[58] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeDeleteCabinetModal()"></div>
+        <div class="relative bg-white dark:bg-slate-900 rounded-3xl p-5 w-full max-w-xs shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-3">
+            <h3 class="text-base font-bold">Magazin löschen?</h3>
+            <p class="text-xs font-semibold" id="delete-cab-message"></p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Verschieben nach (gleiche Schubladen-Position, sonst erste Schublade):</p>
+            <select id="delete-cab-target" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></select>
+            <button id="delete-cab-move" class="w-full py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold">Verschieben und löschen</button>
+            <button id="delete-cab-all" class="w-full py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-sm font-semibold"></button>
+            <button onclick="closeDeleteCabinetModal()" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Abbrechen</button>
+        </div>
+    </div>
+
     <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
     <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
         <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
@@ -637,32 +644,9 @@
             { name: 'Sonstiges', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' }
         ];
 
-        const DEMO_CABINETS = [
-            { id: 'cab-a', name: 'Hauptmagazin A', prefix: 'A', rows: 4, cols: 4 },
-            { id: 'cab-b', name: 'SMD-Box B', prefix: 'B', rows: 3, cols: 3 }
-        ];
-
-        const DEMO_PARTS = [
-            // Gemischte Schublade A-1.1 (LEDs + Vorwiderstand)
-            { id: 'p-1', name: 'LED Rot 5mm diffus', category: 'LEDs', spec: 'Rot 2.0V 20mA', specs: { color: 'Rot', vf: '2.0', if_ma: '20' }, pkg: '5mm', quantity: 24, minQuantity: 10, cabinetId: 'cab-a', binCode: 'A-1.1', subLocation: 'Zip-Beutel #1', datasheet: '', notes: 'Klassische Status-LED, 20mA', image: null },
-            { id: 'p-2', name: 'LED Grün 5mm diffus', category: 'LEDs', spec: 'Grün 2.1V 20mA', specs: { color: 'Grün', vf: '2.1', if_ma: '20' }, pkg: '5mm', quantity: 6, minQuantity: 10, cabinetId: 'cab-a', binCode: 'A-1.1', subLocation: 'Zip-Beutel #2', datasheet: '', notes: 'Nachkaufen!', image: null },
-            { id: 'p-3', name: 'Widerstand 220 Ω 0.25W 1%', category: 'Widerstände', spec: '220 Ω 0.25W ±1%', specs: { value: '220', unit: 'Ω', power: '0.25W', tolerance: '±1%' }, pkg: 'Axial THT', quantity: 85, minQuantity: 20, cabinetId: 'cab-a', binCode: 'A-1.1', subLocation: 'Hinten lose (Vorwiderstand)', datasheet: '', notes: 'Metallschicht für 5V LEDs', image: null },
-
-            // Gemischte Schublade A-1.2 (Standard-Widerstände)
-            { id: 'p-4', name: 'Widerstand 10 kΩ 0.25W 1%', category: 'Widerstände', spec: '10 kΩ 0.25W ±1%', specs: { value: '10', unit: 'kΩ', power: '0.25W', tolerance: '±1%' }, pkg: 'Axial THT', quantity: 120, minQuantity: 25, cabinetId: 'cab-a', binCode: 'A-1.2', subLocation: 'Zip-Beutel A (Pull-Up)', datasheet: '', notes: '', image: null },
-            { id: 'p-5', name: 'Widerstand 1 kΩ 0.25W 1%', category: 'Widerstände', spec: '1 kΩ 0.25W ±1%', specs: { value: '1', unit: 'kΩ', power: '0.25W', tolerance: '±1%' }, pkg: 'Axial THT', quantity: 40, minQuantity: 20, cabinetId: 'cab-a', binCode: 'A-1.2', subLocation: 'Zip-Beutel B', datasheet: '', notes: '', image: null },
-
-            // Gemischte Schublade A-2.1 (Transistor + Diode)
-            { id: 'p-6', name: 'NPN Transistor BC547B', category: 'Transistoren/ICs', spec: 'NPN 45V 100mA', specs: { type: 'NPN', maxV: '45', maxI: '100mA' }, pkg: 'TO-92', quantity: 18, minQuantity: 10, cabinetId: 'cab-a', binCode: 'A-2.1', subLocation: 'Fach links', datasheet: 'https://www.onsemi.com/pdf/datasheet/bc546-d.pdf', notes: 'CBE Pinout beachten', image: null },
-            { id: 'p-7', name: 'Schaltdiode 1N4148', category: 'Dioden', spec: 'Gleichrichter 100V 200mA', specs: { type: 'Gleichrichter', maxV: '100', maxI: '200mA' }, pkg: 'DO-41', quantity: 4, minQuantity: 15, cabinetId: 'cab-a', binCode: 'A-2.1', subLocation: 'Kleiner Beutel rechts', datasheet: '', notes: 'Freilaufdiode / Signal', image: null },
-
-            // Weitere Schubladen in Hauptmagazin A
-            { id: 'p-8', name: 'Elko 100 µF 25V', category: 'Kondensatoren', spec: '100 µF 25V Elko', specs: { value: '100', unit: 'µF', voltage: '25V', capType: 'Elko' }, pkg: 'THT Radial', quantity: 14, minQuantity: 5, cabinetId: 'cab-a', binCode: 'A-2.3', subLocation: '', datasheet: '', notes: '105°C Low ESR', image: null },
-            { id: 'p-9', name: 'Timer-IC NE555P', category: 'ICs / Mikrocontroller', spec: '4.5-16V Timer/Oszillator', specs: { supplyV: '4.5-16V', desc: 'Timer/Oszillator' }, pkg: 'DIP-8', quantity: 5, minQuantity: 3, cabinetId: 'cab-a', binCode: 'A-3.2', subLocation: 'Auf ESD-Schaum', datasheet: '', notes: '', image: null },
-
-            // SMD-Box B
-            { id: 'p-10', name: 'Kerko 100 nF 50V X7R', category: 'Kondensatoren', spec: '100 nF 50V Keramik/MLCC', specs: { value: '100', unit: 'nF', voltage: '50V', capType: 'Keramik/MLCC' }, pkg: '0805', quantity: 190, minQuantity: 50, cabinetId: 'cab-b', binCode: 'B-1.1', subLocation: 'Gurtabschnitt', datasheet: '', notes: 'Abblockkondensator', image: null },
-            { id: 'p-11', name: 'MOSFET 2N7002 N-Ch', category: 'Transistoren/ICs', spec: 'N-Kanal MOSFET 60V 115mA', specs: { type: 'N-Kanal MOSFET', maxV: '60', maxI: '115mA' }, pkg: 'SOT-23', quantity: 12, minQuantity: 10, cabinetId: 'cab-b', binCode: 'B-1.1', subLocation: 'Zip-Beutel #1', datasheet: '', notes: 'Logic-Level', image: null }
+        // Startzustand: ein leeres Magazin
+        const DEFAULT_CABINETS = [
+            { id: 'cab-a', name: 'Magazin A', prefix: 'A', rows: 4, cols: 4 }
         ];
 
         // App-Status
@@ -697,13 +681,13 @@
 
             try {
                 const storedCabs = localStorage.getItem(STORAGE_KEY_CABINETS);
-                cabinets = storedCabs ? JSON.parse(storedCabs) : [...DEMO_CABINETS];
-            } catch (e) { cabinets = [...DEMO_CABINETS]; }
+                cabinets = storedCabs ? JSON.parse(storedCabs) : [...DEFAULT_CABINETS];
+            } catch (e) { cabinets = [...DEFAULT_CABINETS]; }
 
             try {
                 const storedParts = localStorage.getItem(STORAGE_KEY_PARTS);
-                parts = storedParts ? JSON.parse(storedParts) : [...DEMO_PARTS];
-            } catch (e) { parts = [...DEMO_PARTS]; }
+                parts = storedParts ? JSON.parse(storedParts) : [];
+            } catch (e) { parts = []; }
 
             if (cabinets.length > 0 && !cabinets.find(c => c.id === activeCabinetId)) {
                 activeCabinetId = cabinets[0].id;
@@ -1442,14 +1426,54 @@
             }
             const cab = cabinets.find(c => c.id === activeCabinetId);
             if (!cab) return;
-            openConfirmModal('Magazin löschen?', `"${cab.name}" und die Zuordnung der darin liegenden Bauteile werden entfernt.`, () => {
-                cabinets = cabinets.filter(c => c.id !== cab.id);
-                parts = parts.filter(p => p.cabinetId !== cab.id);
-                activeCabinetId = cabinets[0].id;
-                saveData();
-                renderAll();
-                showToast('Magazin gelöscht');
-            });
+            const count = parts.filter(p => p.cabinetId === cab.id).length;
+            if (count === 0) {
+                openConfirmModal('Magazin löschen?', `"${cab.name}" ist leer und wird entfernt.`, () => deleteCabinet(cab.id));
+                return;
+            }
+
+            const label = count === 1 ? '1 Bauteil' : `${count} Bauteile`;
+            document.getElementById('delete-cab-message').textContent = `In "${cab.name}" ${count === 1 ? 'liegt' : 'liegen'} noch ${label}.`;
+            const target = document.getElementById('delete-cab-target');
+            target.innerHTML = cabinets.filter(c => c.id !== cab.id).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+            document.getElementById('delete-cab-move').onclick = () => {
+                const targetId = target.value;
+                closeDeleteCabinetModal();
+                deleteCabinet(cab.id, targetId);
+            };
+            const removeButton = document.getElementById('delete-cab-all');
+            removeButton.textContent = `Magazin und ${label} löschen`;
+            removeButton.onclick = () => {
+                closeDeleteCabinetModal();
+                openConfirmModal('Wirklich alles löschen?', `${label} aus "${cab.name}" werden dauerhaft gelöscht.`, () => deleteCabinet(cab.id));
+            };
+            document.getElementById('delete-cab-modal').classList.remove('hidden');
+            document.getElementById('delete-cab-modal').classList.add('flex');
+        }
+
+        function closeDeleteCabinetModal() {
+            document.getElementById('delete-cab-modal').classList.add('hidden');
+            document.getElementById('delete-cab-modal').classList.remove('flex');
+        }
+
+        // Mit targetId ziehen die Bauteile um: gleiche Position, falls vorhanden, sonst erste Schublade.
+        function deleteCabinet(cabId, targetId = null) {
+            const target = cabinets.find(c => c.id === targetId);
+            if (target) {
+                const codes = getBinCodesForCabinet(target);
+                parts = parts.map(p => {
+                    if (p.cabinetId !== cabId) return p;
+                    const sameSpot = `${target.prefix}-${String(p.binCode).split('-').pop()}`;
+                    return { ...p, cabinetId: target.id, binCode: codes.includes(sameSpot) ? sameSpot : codes[0] };
+                });
+            } else {
+                parts = parts.filter(p => p.cabinetId !== cabId);
+            }
+            cabinets = cabinets.filter(c => c.id !== cabId);
+            activeCabinetId = target ? target.id : cabinets[0].id;
+            saveData();
+            renderAll();
+            showToast(target ? 'Bauteile verschoben, Magazin gelöscht' : 'Magazin gelöscht');
         }
 
         // ==================== SETTINGS / EXPORT ====================
@@ -1515,18 +1539,6 @@
                 event.target.value = '';
             };
             reader.readAsText(file);
-        }
-
-        function resetDemoDataPrompt() {
-            openConfirmModal('Beispieldaten zurücksetzen?', 'Alle aktuellen Daten werden durch Hauptmagazin A, SMD-Box B und die Demo-Bauteile ersetzt.', () => {
-                cabinets = [...DEMO_CABINETS];
-                parts = [...DEMO_PARTS];
-                activeCabinetId = 'cab-a';
-                saveData();
-                renderAll();
-                showToast('Beispieldaten wiederhergestellt');
-                switchTab('cabinets');
-            });
         }
 
         function downloadFile(content, filename, mime) {
