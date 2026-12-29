@@ -666,6 +666,13 @@
                 { key: 'diameter', label: 'Durchmesser', placeholder: 'z.B. 40', suffix: 'mm' },
               ],
               packages: ['Rund', 'Oval', 'Print', 'Mit Gehäuse'] },
+            { name: 'LED', dot: 'bg-amber-400', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+              fields: [
+                { key: 'color', label: 'Farbe', options: ['Rot', 'Grün', 'Blau', 'Gelb', 'Warmweiß', 'Kaltweiß', 'RGB', 'IR', 'UV'] },
+                { key: 'vf', label: 'Flussspannung Vf', placeholder: 'z.B. 2.0', suffix: 'V' },
+                { key: 'if_ma', label: 'Strom If', placeholder: 'z.B. 20', suffix: 'mA' },
+              ],
+              packages: ['3mm', '5mm', '10mm', '0603', '0805', '1206', 'WS2812B/5050'] },
             { name: 'Mechanik', dot: 'bg-indigo-500', badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
               fields: [
                 { key: 'type', label: 'Art', placeholder: 'z.B. Abstandsbolzen', suggestions: ['Abstandsbolzen', 'Lager', 'Zahnrad', 'Welle', 'Motor', 'Servo', 'Knopf', 'Griff', 'Fuß'] },
@@ -681,14 +688,14 @@
                 { key: 'custom', label: 'Beschreibung', placeholder: 'z.B. Temperatur und Feuchte' },
               ],
               packages: ['Modul/Board', 'Breakout', 'Shield', 'HAT'] },
-            { name: 'Opto', dot: 'bg-amber-400', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+            { name: 'Opto', dot: 'bg-amber-600', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
               fields: [
-                { key: 'type', label: 'Typ', options: ['LED', 'LED-Anzeige', 'Display', 'Optokoppler', 'Fotodiode', 'Fototransistor', 'LDR', 'Laser'] },
+                { key: 'type', label: 'Typ', options: ['LED-Anzeige', 'Display', 'Optokoppler', 'Fotodiode', 'Fototransistor', 'LDR', 'Laser'] },
                 { key: 'color', label: 'Farbe', options: ['Rot', 'Grün', 'Blau', 'Gelb', 'Warmweiß', 'Kaltweiß', 'RGB', 'IR', 'UV'] },
                 { key: 'vf', label: 'Flussspannung Vf', placeholder: 'z.B. 2.0', suffix: 'V' },
                 { key: 'if_ma', label: 'Strom If', placeholder: 'z.B. 20', suffix: 'mA' },
               ],
-              packages: ['3mm', '5mm', '10mm', '0603', '0805', '1206', 'WS2812B/5050', 'DIP-4', 'DIP-6', '7-Segment'] },
+              packages: ['DIP-4', 'DIP-6', '7-Segment'] },
             { name: 'Platine', dot: 'bg-green-500', badge: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
               fields: [
                 { key: 'type', label: 'Typ', options: ['Lochraster', 'Streifenraster', 'Punktraster', 'Fotobeschichtet', 'Breadboard', 'Eigene PCB'] },
@@ -789,7 +796,7 @@
 
         // Frühere Kategorienamen, damit vorhandene Bauteile und Bauformen erhalten bleiben.
         const RENAMED_CATEGORIES = {
-            'Widerstände': 'Widerstand', 'LEDs': 'Opto', 'Kondensatoren': 'Kondensator', 'Dioden': 'Diode',
+            'Widerstände': 'Widerstand', 'LEDs': 'LED', 'Kondensatoren': 'Kondensator', 'Dioden': 'Diode',
             'Transistoren/ICs': 'Transistor', 'ICs / Mikrocontroller': 'IC', 'Stecker/Kabel': 'Stecker', 'Sensoren': 'Module', 'Test EleLa': 'Sonstiges'
         };
 
@@ -811,10 +818,13 @@
         // Ein Bauteil kann an mehreren Orten liegen: locations = [{ cabinetId, binCode, subLocation, quantity }].
         // Ältere Daten (ein Ort direkt am Bauteil) werden beim Laden umgewandelt.
         function migrateCategory(part) {
+            // LEDs lagen zwischenzeitlich unter Opto mit Typ "LED".
+            if (part.category === 'Opto' && part.specs?.type === 'LED') {
+                const { type, ...specs } = part.specs;
+                return { ...part, category: 'LED', specs };
+            }
             const category = RENAMED_CATEGORIES[part.category];
-            if (!category) return part;
-            const specs = part.category === 'LEDs' ? { type: 'LED', ...part.specs } : part.specs;
-            return { ...part, category, specs };
+            return category ? { ...part, category } : part;
         }
 
         function normalizePart(stored) {
@@ -844,6 +854,10 @@
 
         // Ergänzt fehlende Kategorien mit der Standardliste; eigene Listen unter alten Namen werden übernommen.
         function normalizePackages(stored) {
+            // Aus der Zeit, als LEDs unter Opto lagen: deren Standard-Bauformen wieder herausnehmen.
+            if (stored && !stored.LED && !stored.LEDs && Array.isArray(stored.Opto)) {
+                stored = { ...stored, Opto: stored.Opto.filter(p => !DEFAULT_PACKAGES.LED.includes(p)) };
+            }
             return Object.fromEntries(Object.entries(DEFAULT_PACKAGES).map(([category, list]) => {
                 if (Array.isArray(stored?.[category])) return [category, [...stored[category]]];
                 const oldName = Object.keys(RENAMED_CATEGORIES).find(k => RENAMED_CATEGORIES[k] === category && Array.isArray(stored?.[k]));
@@ -1706,7 +1720,7 @@
         }
 
         function exportJSON() {
-            downloadFile(JSON.stringify({ version: 4, cabinets, parts, packages }, null, 2), 'elektroinventar-backup.json', 'application/json');
+            downloadFile(JSON.stringify({ version: 5, cabinets, parts, packages }, null, 2), 'elektroinventar-backup.json', 'application/json');
             showToast('JSON-Backup gespeichert');
         }
 
