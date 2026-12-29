@@ -1023,7 +1023,7 @@
             document.getElementById('stat-total-types').textContent = parts.length;
             document.getElementById('stat-used-bins').textContent = usedBins;
             document.getElementById('stat-low-stock').textContent = lowStockCount;
-            document.getElementById('header-subtitle').textContent = `${cabinets.length} Magazine • ${totalPieces} Teile gesamt`;
+            document.getElementById('header-subtitle').textContent = `${cabinets.length} Magazine • ${parts.length} Lots • ${totalPieces} Teile gesamt`;
 
             const lowCard = document.getElementById('stat-low-stock-card');
             document.getElementById('stat-low-stock').classList.toggle('text-amber-600', lowStockCount > 0);
