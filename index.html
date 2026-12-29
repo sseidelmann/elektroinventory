@@ -217,50 +217,30 @@
 
         <!-- TAB 3: EINSTELLUNGEN & EXPORT/IMPORT -->
         <section id="view-settings" class="hidden space-y-4">
-            <!-- Kategorien & Bauformen Übersicht -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-                <h2 class="text-base font-bold flex items-center gap-2">
-                    <i data-lucide="tags" class="w-4 h-4 text-brand-500"></i>
-                    Kategorien & Farbcodes
-                </h2>
-                <div id="settings-categories-list" class="flex flex-wrap gap-2">
-                    <!-- Dynamisch -->
-                </div>
-            </div>
-
-            <!-- Bauformen pflegen -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-                <h2 class="text-base font-bold flex items-center gap-2">
-                    <i data-lucide="box" class="w-4 h-4 text-brand-500"></i>
-                    Bauformen
-                </h2>
-                <select id="pkg-category" onchange="renderPackageSettings()" aria-label="Kategorie" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></select>
-                <div id="pkg-list" class="flex flex-wrap gap-2"></div>
-                <form onsubmit="addPackage(event)" class="flex gap-2">
-                    <input type="text" id="pkg-new" placeholder="Neue Bauform" aria-label="Neue Bauform" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                    <button type="submit" class="px-4 rounded-xl bg-brand-600 text-white text-sm font-semibold">Hinzufügen</button>
-                </form>
-                <button type="button" onclick="resetPackages()" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Standardliste wiederherstellen</button>
-            </div>
-
+            <div class="space-y-2">
+            <h2 class="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Synchronisation &amp; Sicherung</h2>
             <!-- Google Drive -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-                <h2 class="text-base font-bold flex items-center gap-2">
+            <details class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm" open>
+                <summary class="flex items-center gap-2 p-4 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
                     <i data-lucide="cloud" class="w-4 h-4 text-brand-500"></i>
-                    Google Drive
-                </h2>
+                    <h3 class="text-base font-bold">Google Drive</h3>
+                    <i data-lucide="chevron-down" class="w-4 h-4 ml-auto text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="px-4 pb-4 space-y-3">
                 <p class="text-xs text-slate-500 dark:text-slate-400" id="sync-status">Nicht verbunden</p>
                 <button onclick="DriveSync.trigger()" id="sync-connect-label" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Mit Google Drive verbinden</button>
                 <button onclick="DriveSync.downloadBackup()" id="sync-backup" class="hidden w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Verworfenen Stand aus letztem Konflikt speichern</button>
                 <button onclick="DriveSync.disconnect()" id="sync-disconnect" class="hidden w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Verbindung trennen</button>
             </div>
-
+            </details>
             <!-- Export / Import -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-                <h2 class="text-base font-bold flex items-center gap-2">
+            <details class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <summary class="flex items-center gap-2 p-4 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
                     <i data-lucide="database" class="w-4 h-4 text-brand-500"></i>
-                    Daten & Backups
-                </h2>
+                    <h3 class="text-base font-bold">Daten & Backups</h3>
+                    <i data-lucide="chevron-down" class="w-4 h-4 ml-auto text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="px-4 pb-4 space-y-3">
                 <p class="text-xs text-slate-500 dark:text-slate-400">Alle Magazine, Schubladen-Zuordnungen und Bauteile werden auf diesem Gerät gespeichert und, wenn verbunden, mit Google Drive synchronisiert.</p>
 
                 <button onclick="exportCSV()" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-colors border border-slate-200/70 dark:border-slate-700">
@@ -303,7 +283,45 @@
                     <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
                 </label>
             </div>
+            </details>
+            </div>
 
+            <div class="space-y-2">
+            <h2 class="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Bauteile</h2>
+            <!-- Kategorien & Bauformen Übersicht -->
+            <details class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <summary class="flex items-center gap-2 p-4 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
+                    <i data-lucide="tags" class="w-4 h-4 text-brand-500"></i>
+                    <h3 class="text-base font-bold">Kategorien & Farbcodes</h3>
+                    <i data-lucide="chevron-down" class="w-4 h-4 ml-auto text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="px-4 pb-4 space-y-3">
+                <div id="settings-categories-list" class="flex flex-wrap gap-2">
+                    <!-- Dynamisch -->
+                </div>
+            </div>
+            </details>
+            <!-- Bauformen pflegen -->
+            <details class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <summary class="flex items-center gap-2 p-4 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
+                    <i data-lucide="box" class="w-4 h-4 text-brand-500"></i>
+                    <h3 class="text-base font-bold">Bauformen</h3>
+                    <i data-lucide="chevron-down" class="w-4 h-4 ml-auto text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="px-4 pb-4 space-y-3">
+                <select id="pkg-category" onchange="renderPackageSettings()" aria-label="Kategorie" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></select>
+                <div id="pkg-list" class="flex flex-wrap gap-2"></div>
+                <form onsubmit="addPackage(event)" class="flex gap-2">
+                    <input type="text" id="pkg-new" placeholder="Neue Bauform" aria-label="Neue Bauform" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <button type="submit" class="px-4 rounded-xl bg-brand-600 text-white text-sm font-semibold">Hinzufügen</button>
+                </form>
+                <button type="button" onclick="resetPackages()" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Standardliste wiederherstellen</button>
+            </div>
+            </details>
+            </div>
+
+            <div class="space-y-2">
+            <h2 class="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">App</h2>
             <!-- Darstellung & Reset -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
                 <h2 class="text-base font-bold flex items-center gap-2">
@@ -322,6 +340,7 @@
                     <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
                 </button>
 
+            </div>
             </div>
 
             <div class="text-center text-xs text-slate-400 py-2">
