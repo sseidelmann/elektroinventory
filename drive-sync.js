@@ -22,7 +22,7 @@ const DriveSync = (() => {
     const clientId = () => (window.GOOGLE_CLIENT_ID || '').trim();
 
     function getToken() {
-        const t = JSON.parse(sessionStorage.getItem(KEY_TOKEN) || 'null');
+        const t = JSON.parse(localStorage.getItem(KEY_TOKEN) || 'null');
         return t && t.expires > Date.now() ? t.value : null;
     }
 
@@ -51,7 +51,7 @@ const DriveSync = (() => {
             callback: res => {
                 if (res.error) { setStatus('error', 'Anmeldung abgebrochen'); return; }
                 if (!google.accounts.oauth2.hasGrantedAllScopes(res, SCOPE)) { setStatus('error', 'Drive-Zugriff wurde nicht erlaubt'); return; }
-                sessionStorage.setItem(KEY_TOKEN, JSON.stringify({ value: res.access_token, expires: Date.now() + (res.expires_in - 60) * 1000 }));
+                localStorage.setItem(KEY_TOKEN, JSON.stringify({ value: res.access_token, expires: Date.now() + (res.expires_in - 60) * 1000 }));
                 patchState({ connected: true });
                 sync();
             },
@@ -62,7 +62,7 @@ const DriveSync = (() => {
 
     function disconnect() {
         clearTimeout(timer);
-        sessionStorage.removeItem(KEY_TOKEN);
+        localStorage.removeItem(KEY_TOKEN);
         patchState({ connected: false, fileId: null, md5: null, lastSync: null });
         setStatus('off');
     }
@@ -72,7 +72,7 @@ const DriveSync = (() => {
         if (!token) throw Object.assign(new Error('Anmeldung abgelaufen'), { status: 401 });
         const res = await fetch(url, { ...options, cache: 'no-store', headers: { ...options.headers, Authorization: `Bearer ${token}` } });
         if (!res.ok) {
-            if (res.status === 401) sessionStorage.removeItem(KEY_TOKEN);
+            if (res.status === 401) localStorage.removeItem(KEY_TOKEN);
             throw Object.assign(new Error(`Drive-Fehler ${res.status}`), { status: res.status });
         }
         return res.json();

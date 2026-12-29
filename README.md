@@ -35,7 +35,7 @@ Bisherige Daten aus der alten HTML-Datei: dort *Einstellungen → JSON-Backup sp
 | gelb | offline oder Anmeldung abgelaufen, antippen |
 | rot | Fehler, Text steht unter *Einstellungen* |
 
-- Die Google-Anmeldung gilt etwa eine Stunde. Danach reicht ein Tipp auf die Wolke.
+- Die Google-Anmeldung gilt etwa eine Stunde, auch wenn die App zwischendurch geschlossen wird. Danach reicht ein Tipp auf die Wolke.
 - Wurde auf dem Gerät **und** in Drive etwas geändert, fragt die App, welcher Stand gelten soll.
 - Die App sieht in Drive nur Dateien, die sie selbst angelegt hat. Eine von Hand hochgeladene `elektroinventar.json` findet sie nicht.
 
