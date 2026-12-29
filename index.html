@@ -434,28 +434,8 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bauform / Package</label>
-                        <input type="text" id="part-package" oninput="updateSpecPreview()" list="package-suggestions" placeholder="z.B. THT, SMD 0805" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-                        <datalist id="package-suggestions">
-                            <option value="Axial THT">
-                            <option value="THT Radial">
-                            <option value="0402">
-                            <option value="0603">
-                            <option value="0805">
-                            <option value="1206">
-                            <option value="5mm">
-                            <option value="3mm">
-                            <option value="WS2812B/5050">
-                            <option value="DO-41">
-                            <option value="SOD-123">
-                            <option value="SMA">
-                            <option value="TO-92">
-                            <option value="TO-220">
-                            <option value="SOT-23">
-                            <option value="DIP-8">
-                            <option value="DIP-16">
-                            <option value="SOIC-8">
-                            <option value="TQFP-32">
-                        </datalist>
+                        <select id="part-package-select" onchange="choosePackage()" aria-label="Bauform" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40"></select>
+                        <input type="text" id="part-package" oninput="updateSpecPreview()" placeholder="Bauform eingeben" aria-label="Eigene Bauform" class="hidden mt-2 w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
                     </div>
                 </div>
 
@@ -662,6 +642,43 @@
 
         function isInBin(part, cabinetId, binCode) {
             return part.locations.some(l => l.cabinetId === cabinetId && l.binCode === binCode);
+        }
+
+        // Auswahl der Bauformen je Kategorie; alles andere geht über "Andere…".
+        const OTHER_PACKAGE = '__other__';
+        const PACKAGES = {
+            'Widerstände': ['Axial THT', '0402', '0603', '0805', '1206', 'THT stehend', 'Potentiometer'],
+            'LEDs': ['3mm', '5mm', '10mm', '0603', '0805', '1206', 'WS2812B/5050'],
+            'Kondensatoren': ['THT Radial', 'THT Axial', '0402', '0603', '0805', '1206', 'SMD Elko'],
+            'Transistoren/ICs': ['TO-92', 'TO-220', 'TO-247', 'TO-252', 'SOT-23', 'SOT-223', 'DIP-8', 'SOIC-8'],
+            'ICs / Mikrocontroller': ['DIP-8', 'DIP-14', 'DIP-16', 'DIP-28', 'SOIC-8', 'SOIC-16', 'TSSOP', 'TQFP-32', 'QFN', 'Modul/Board'],
+            'Dioden': ['DO-35', 'DO-41', 'DO-201', 'SOD-123', 'SOD-323', 'SMA', 'SMB', 'TO-220'],
+            'Stecker/Kabel': ['Stiftleiste 2,54mm', 'Buchsenleiste 2,54mm', 'JST-XH', 'JST-PH', 'Dupont', 'Schraubklemme', 'USB'],
+            'Sensoren': ['Modul/Board', 'TO-92', 'DIP', 'SMD'],
+            'Sonstiges': ['THT', 'SMD', 'Modul/Board']
+        };
+
+        function syncPackageSelect() {
+            const input = document.getElementById('part-package');
+            const select = document.getElementById('part-package-select');
+            const value = input.value.trim();
+            const options = PACKAGES[document.getElementById('part-category').value] || PACKAGES['Sonstiges'];
+            select.innerHTML = '<option value="">–</option>'
+                + options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')
+                + `<option value="${OTHER_PACKAGE}">Andere…</option>`;
+            const custom = value !== '' && !options.includes(value);
+            select.value = custom ? OTHER_PACKAGE : value;
+            input.classList.toggle('hidden', !custom);
+        }
+
+        function choosePackage() {
+            const input = document.getElementById('part-package');
+            const value = document.getElementById('part-package-select').value;
+            const custom = value === OTHER_PACKAGE;
+            input.value = custom ? '' : value;
+            input.classList.toggle('hidden', !custom);
+            if (custom) input.focus();
+            updateSpecPreview();
         }
 
         function getCategoryMeta(name) {
@@ -1227,6 +1244,7 @@
                         <input type="text" id="spec-custom" oninput="updateSpecPreview()" value="${escapeHtml(s.custom || document.getElementById('part-spec').value || '')}" placeholder="Freier Wert / Beschreibung" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
                     </div>`;
             }
+            syncPackageSelect();
             updateSpecPreview();
         }
 
