@@ -510,6 +510,9 @@
                     <button type="button" id="delete-part-btn" onclick="deleteCurrentPart()" class="hidden px-4 py-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-semibold text-sm active:scale-95 transition-transform">
                         <i data-lucide="trash-2" class="w-5 h-5"></i>
                     </button>
+                    <button type="button" id="duplicate-part-btn" onclick="duplicatePart()" class="hidden px-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold text-sm active:scale-95 transition-transform" aria-label="Bauteil duplizieren" title="Duplizieren">
+                        <i data-lucide="copy" class="w-5 h-5"></i>
+                    </button>
                     <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-500/25 active:scale-[0.98] transition-all">
                         Bauteil speichern
                     </button>
@@ -1311,6 +1314,7 @@
         function openPartModal(id = null, presetCabinetId = null, presetBinCode = null) {
             document.getElementById('part-form').reset();
             const deleteBtn = document.getElementById('delete-part-btn');
+            document.getElementById('duplicate-part-btn').classList.toggle('hidden', !id);
 
             if (id) {
                 const p = parts.find(x => x.id === id);
@@ -1342,6 +1346,17 @@
             updateImagePreview();
             document.getElementById('part-modal').classList.remove('hidden');
             lucide.createIcons();
+        }
+
+        // Macht aus dem offenen Formular ein neues Bauteil. Gespeichert wird erst mit "Speichern".
+        function duplicatePart() {
+            document.getElementById('part-id').value = '';
+            document.getElementById('part-modal-title').textContent = 'Kopie anlegen';
+            document.getElementById('delete-part-btn').classList.add('hidden');
+            document.getElementById('duplicate-part-btn').classList.add('hidden');
+            document.getElementById('part-form').scrollTo({ top: 0, behavior: 'smooth' });
+            document.getElementById('part-name').focus({ preventScroll: true });
+            showToast('Kopie: anpassen und speichern');
         }
 
         function closePartModal() {
