@@ -88,7 +88,7 @@ const DriveSync = (() => {
 
     async function upload(fileId) {
         const rev = loadState().localRev;
-        const content = JSON.stringify({ version: 3, cabinets, parts });
+        const content = JSON.stringify({ version: 3, cabinets, parts, packages });
         let result;
         if (fileId) {
             result = await request(`${UPLOAD}/${fileId}?uploadType=media&fields=id,md5Checksum`,
@@ -106,6 +106,8 @@ const DriveSync = (() => {
     function applyRemote(data) {
         cabinets = data.cabinets;
         parts = data.parts;
+        packages = data.packages;
+        renderPackageSettings();
         if (!cabinets.some(c => c.id === activeCabinetId)) activeCabinetId = cabinets[0]?.id || 'cab-a';
         saveData(false);
         renderAll();
@@ -141,12 +143,14 @@ const DriveSync = (() => {
         if (!Array.isArray(data.cabinets) || !Array.isArray(data.parts)) throw new Error(`${FILE_NAME} in Drive hat ein ungültiges Format`);
         if (data.version > 3) throw new Error('Drive enthält ein neueres Format, bitte App neu laden');
         data.parts = data.parts.map(normalizePart);
+        // Dateien ohne Bauformen (ältere App) lassen die lokale Liste unverändert.
+        data.packages = data.packages ? normalizePackages(data.packages) : packages;
 
-        const same = JSON.stringify([data.cabinets, data.parts]) === JSON.stringify([cabinets, parts]);
+        const same = JSON.stringify([data.cabinets, data.parts, data.packages]) === JSON.stringify([cabinets, parts, packages]);
         // Lokal und in Drive wurde geändert: niemals still überschreiben.
         if (!same && loadState().localRev !== loadState().syncedRev) {
             if (await askConflict(data) === 'local') { await upload(remote.id); return; }
-            localStorage.setItem(KEY_BACKUP, JSON.stringify({ version: 3, cabinets, parts }));
+            localStorage.setItem(KEY_BACKUP, JSON.stringify({ version: 3, cabinets, parts, packages }));
         }
         if (!same || !hasLocalData) applyRemote(data);
         patchState({ fileId: remote.id, md5: remote.md5Checksum, syncedRev: loadState().localRev });
