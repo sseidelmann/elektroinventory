@@ -317,7 +317,7 @@
             </div>
 
             <div class="text-center text-xs text-slate-400 py-2">
-                ElektroInventar v2.0 • Für gemischte Schubladensysteme
+                ElektroInventar v3.0 • Für gemischte Schubladensysteme
             </div>
         </section>
 
@@ -482,36 +482,16 @@
                 <!-- Verstecktes Legacy-Feld für Rückwärtskompatibilität -->
                 <input type="hidden" id="part-spec">
 
-                <!-- Lagersystem / Schrank & Schublade -->
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Magazin / Schrank</label>
-                        <select id="part-cabinet" onchange="populateBinSelect()" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-                            <!-- Dynamisch -->
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Schublade</label>
-                        <select id="part-bin" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-                            <!-- Dynamisch -->
-                        </select>
-                    </div>
+                <!-- Lagerorte -->
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-600 dark:text-slate-400">Lagerorte</div>
+                    <div id="part-locations" class="space-y-2"></div>
+                    <button type="button" onclick="addLocationRow()" class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-brand-600 dark:text-brand-400">+ Weiterer Lagerort</button>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Beutel-/Fach-Hinweis (bei gemischten Schubladen)</label>
-                    <input type="text" id="part-sublocation" placeholder="z.B. Zip-Beutel #1, Fach links" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Stückzahl *</label>
-                        <input type="number" id="part-quantity" required min="0" value="10" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Mindestbestand</label>
-                        <input type="number" id="part-min-quantity" min="0" value="5" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-                    </div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Mindestbestand (über alle Lagerorte)</label>
+                    <input type="number" id="part-min-quantity" min="0" value="5" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
                 </div>
 
                 <!-- Datasheet-Link & Notizen -->
@@ -659,6 +639,28 @@
         let confirmCallback = null;
         let openBinContext = null; // { cabinetId, binCode }
 
+        // Ein Bauteil kann an mehreren Orten liegen: locations = [{ cabinetId, binCode, subLocation, quantity }].
+        // Ältere Daten (ein Ort direkt am Bauteil) werden beim Laden umgewandelt.
+        function normalizePart(part) {
+            if (Array.isArray(part.locations)) return part;
+            const { cabinetId, binCode, subLocation, quantity, ...rest } = part;
+            return { ...rest, locations: [{ cabinetId, binCode, subLocation: subLocation || '', quantity: Number(quantity) || 0 }] };
+        }
+
+        function totalQuantity(part) {
+            return part.locations.reduce((sum, l) => sum + Number(l.quantity || 0), 0);
+        }
+
+        // Der Mindestbestand gilt für die Summe über alle Lagerorte.
+        function isLowStock(part) {
+            const min = Number(part.minQuantity || 0);
+            return min > 0 && totalQuantity(part) <= min;
+        }
+
+        function isInBin(part, cabinetId, binCode) {
+            return part.locations.some(l => l.cabinetId === cabinetId && l.binCode === binCode);
+        }
+
         function getCategoryMeta(name) {
             return CATEGORIES.find(c => c.name === name) || CATEGORIES[CATEGORIES.length - 1];
         }
@@ -686,7 +688,7 @@
 
             try {
                 const storedParts = localStorage.getItem(STORAGE_KEY_PARTS);
-                parts = storedParts ? JSON.parse(storedParts) : [];
+                parts = storedParts ? JSON.parse(storedParts).map(normalizePart) : [];
             } catch (e) { parts = []; }
 
             if (cabinets.length > 0 && !cabinets.find(c => c.id === activeCabinetId)) {
@@ -739,9 +741,9 @@
 
         // ==================== STATISTIKEN ====================
         function renderStats() {
-            const totalPieces = parts.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
-            const usedBins = new Set(parts.map(p => `${p.cabinetId}:${p.binCode}`)).size;
-            const lowStockCount = parts.filter(p => Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0).length;
+            const totalPieces = parts.reduce((sum, p) => sum + totalQuantity(p), 0);
+            const usedBins = new Set(parts.flatMap(p => p.locations.map(l => `${l.cabinetId}:${l.binCode}`))).size;
+            const lowStockCount = parts.filter(isLowStock).length;
 
             document.getElementById('stat-total-types').textContent = parts.length;
             document.getElementById('stat-used-bins').textContent = usedBins;
@@ -799,10 +801,10 @@
 
             const filtered = parts.filter(p => {
                 if (activeCategory !== 'Alle' && p.category !== activeCategory) return false;
-                if (onlyLowStock && !(Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0)) return false;
+                if (onlyLowStock && !isLowStock(p)) return false;
                 if (query) {
                     const specsStr = p.specs ? Object.values(p.specs).join(' ') : '';
-                    const hay = `${p.name} ${p.spec || ''} ${specsStr} ${p.pkg || ''} ${p.category} ${p.binCode} ${p.subLocation || ''} ${p.notes || ''}`.toLowerCase();
+                    const hay = `${p.name} ${p.spec || ''} ${specsStr} ${p.pkg || ''} ${p.category} ${p.locations.map(l => `${l.binCode} ${l.subLocation || ''}`).join(' ')} ${p.notes || ''}`.toLowerCase();
                     if (!hay.includes(query) && !hay.replace(/\s+/g, '').includes(query.replace(/\s+/g, ''))) return false;
                 }
                 return true;
@@ -819,18 +821,20 @@
 
             emptyEl.classList.add('hidden');
             listEl.innerHTML = filtered.map(p => {
-                const isLow = Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0;
+                const isLow = isLowStock(p);
                 const meta = getCategoryMeta(p.category);
-                const binCount = parts.filter(x => x.cabinetId === p.cabinetId && x.binCode === p.binCode).length;
+                const single = p.locations.length === 1 ? p.locations[0] : null;
+                const first = p.locations[0];
+                const binCount = parts.filter(x => isInBin(x, first.cabinetId, first.binCode)).length;
                 const specBadges = formatSpecBadges(p.category, p.specs, p.spec);
 
                 return `
                     <div class="bg-white dark:bg-slate-900 rounded-2xl border ${isLow ? 'border-amber-300 dark:border-amber-700/80' : 'border-slate-200/80 dark:border-slate-800'} p-3.5 shadow-sm">
                         <div class="flex items-start gap-3">
                             <!-- Klickbarer Schubladen-Badge -->
-                            <button onclick="jumpToBin('${p.cabinetId}', '${escapeHtml(p.binCode)}')" class="shrink-0 w-16 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center active:scale-95 transition-transform" title="In Raster-Ansicht zeigen">
-                                <span class="font-mono text-xs font-bold text-brand-700 dark:text-brand-400">${escapeHtml(p.binCode)}</span>
-                                ${binCount > 1 ? `<span class="text-[9px] text-slate-500 font-medium">${binCount} Typen</span>` : `<span class="text-[9px] text-slate-400">Einzel</span>`}
+                            <button onclick="jumpToBin('${first.cabinetId}', '${escapeHtml(first.binCode)}')" class="shrink-0 w-16 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center active:scale-95 transition-transform" title="In Raster-Ansicht zeigen">
+                                <span class="font-mono text-xs font-bold text-brand-700 dark:text-brand-400">${escapeHtml(first.binCode)}</span>
+                                ${!single ? `<span class="text-[9px] text-slate-500 font-medium">+${p.locations.length - 1} weitere</span>` : binCount > 1 ? `<span class="text-[9px] text-slate-500 font-medium">${binCount} Typen</span>` : `<span class="text-[9px] text-slate-400">Einzel</span>`}
                             </button>
 
                             <!-- Infos -->
@@ -844,7 +848,7 @@
                                     ${specBadges.map(b => `<span class="px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/30 border border-brand-200/60 dark:border-brand-800/50 font-mono text-[10px] font-semibold text-brand-700 dark:text-brand-300">${escapeHtml(b)}</span>`).join('')}
                                     ${p.pkg ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-500">${escapeHtml(p.pkg)}</span>` : ''}
                                 </div>
-                                ${p.subLocation ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1"><i data-lucide="shopping-bag" class="w-3 h-3"></i>${escapeHtml(p.subLocation)}</div>` : ''}
+                                ${single && single.subLocation ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1"><i data-lucide="shopping-bag" class="w-3 h-3"></i>${escapeHtml(single.subLocation)}</div>` : ''}
                             </div>
                         </div>
 
@@ -853,28 +857,43 @@
                             <div class="flex items-center gap-2">
                                 ${p.datasheet ? `<a href="${escapeHtml(p.datasheet)}" target="_blank" rel="noopener" class="text-[11px] text-brand-600 dark:text-brand-400 font-semibold flex items-center gap-1 hover:underline"><i data-lucide="external-link" class="w-3 h-3"></i>Datasheet</a>` : `<span class="text-[11px] text-slate-400">Min: ${p.minQuantity || 0} Stk.</span>`}
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="adjustQuantity('${p.id}', -1)" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge -1">
-                                    <i data-lucide="minus" class="w-4 h-4"></i>
-                                </button>
-                                <span class="w-10 text-center text-sm font-bold ${isLow ? 'text-amber-600 dark:text-amber-400' : ''}">${p.quantity}</span>
-                                <button onclick="adjustQuantity('${p.id}', 1)" class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900/50 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge +1">
-                                    <i data-lucide="plus" class="w-4 h-4"></i>
-                                </button>
-                            </div>
+                            ${single
+                                ? quantityControls(p.id, 0, single.quantity, isLow)
+                                : `<span class="text-sm font-bold ${isLow ? 'text-amber-600 dark:text-amber-400' : ''}">Gesamt: ${totalQuantity(p)}</span>`}
                         </div>
+                        ${single ? '' : p.locations.map((l, i) => `
+                            <div class="flex items-center justify-between gap-2 mt-2">
+                                <button onclick="jumpToBin('${l.cabinetId}', '${escapeHtml(l.binCode)}')" class="flex-1 min-w-0 text-left text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    <span class="font-mono font-bold text-brand-700 dark:text-brand-400">${escapeHtml(l.binCode)}</span>
+                                    ${escapeHtml(cabinets.find(c => c.id === l.cabinetId)?.name || '')}${l.subLocation ? ` • ${escapeHtml(l.subLocation)}` : ''}
+                                </button>
+                                ${quantityControls(p.id, i, l.quantity, false)}
+                            </div>`).join('')}
                     </div>
                 `;
             }).join('');
             lucide.createIcons();
         }
 
-        function adjustQuantity(id, delta) {
-            const part = parts.find(p => p.id === id);
-            if (!part) return;
-            const newQty = Math.max(0, Number(part.quantity) + delta);
-            if (newQty !== part.quantity) {
-                part.quantity = newQty;
+        function quantityControls(partId, index, quantity, isLow) {
+            return `
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="adjustQuantity('${partId}', ${index}, -1)" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge -1">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <span class="w-10 text-center text-sm font-bold ${isLow ? 'text-amber-600 dark:text-amber-400' : ''}">${Number(quantity)}</span>
+                    <button onclick="adjustQuantity('${partId}', ${index}, 1)" class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900/50 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge +1">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>`;
+        }
+
+        function adjustQuantity(id, index, delta) {
+            const location = parts.find(p => p.id === id)?.locations[index];
+            if (!location) return;
+            const newQty = Math.max(0, Number(location.quantity) + delta);
+            if (newQty !== location.quantity) {
+                location.quantity = newQty;
                 saveData();
                 renderAll();
                 if (openBinContext) renderBinModalContent(openBinContext.cabinetId, openBinContext.binCode);
@@ -917,8 +936,8 @@
 
             const codes = getBinCodesForCabinet(cab);
             grid.innerHTML = codes.map(code => {
-                const binParts = parts.filter(p => p.cabinetId === cab.id && p.binCode === code);
-                const hasLow = binParts.some(p => Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0);
+                const binParts = parts.filter(p => isInBin(p, cab.id, code));
+                const hasLow = binParts.some(isLowStock);
                 const uniqueCats = [...new Set(binParts.map(p => p.category))];
                 const dots = uniqueCats.slice(0, 5).map(cat => `<span class="w-2 h-2 rounded-full ${getCategoryMeta(cat).dot}"></span>`).join('');
                 const isHighlight = highlightBinCode === code;
@@ -979,7 +998,7 @@
         }
 
         function renderBinModalContent(cabinetId, binCode) {
-            const binParts = parts.filter(p => p.cabinetId === cabinetId && p.binCode === binCode);
+            const binParts = parts.filter(p => isInBin(p, cabinetId, binCode));
             document.getElementById('bin-modal-subtitle').textContent = binParts.length === 0
                 ? 'Diese Schublade ist leer'
                 : `${binParts.length} ${binParts.length === 1 ? 'Bauteil' : 'gemischte Bauteile'} in dieser Schublade`;
@@ -990,8 +1009,13 @@
                 return;
             }
 
-            list.innerHTML = binParts.map(p => {
-                const isLow = Number(p.quantity) <= Number(p.minQuantity || 0) && Number(p.minQuantity || 0) > 0;
+            // Eine Zeile je Lagerort in dieser Schublade (z. B. zwei Beutel desselben Bauteils).
+            const rows = binParts.flatMap(p => p.locations
+                .map((l, index) => ({ p, l, index }))
+                .filter(({ l }) => l.cabinetId === cabinetId && l.binCode === binCode));
+
+            list.innerHTML = rows.map(({ p, l, index }) => {
+                const isLow = isLowStock(p);
                 const meta = getCategoryMeta(p.category);
                 const specBadges = formatSpecBadges(p.category, p.specs, p.spec);
                 return `
@@ -1004,18 +1028,11 @@
                             <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-1">
                                 ${specBadges.map(b => `<span class="px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/30 font-mono text-[10px] font-semibold text-brand-700 dark:text-brand-300">${escapeHtml(b)}</span>`).join('')}
                                 ${p.pkg ? `<span class="text-[10px] font-mono text-slate-400">${escapeHtml(p.pkg)}</span>` : ''}
-                                ${p.subLocation ? `<span class="text-brand-600 dark:text-brand-400 font-medium">• ${escapeHtml(p.subLocation)}</span>` : ''}
+                                ${l.subLocation ? `<span class="text-brand-600 dark:text-brand-400 font-medium">• ${escapeHtml(l.subLocation)}</span>` : ''}
+                                ${p.locations.length > 1 ? `<span class="text-[10px]">• gesamt ${totalQuantity(p)}</span>` : ''}
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="adjustQuantity('${p.id}', -1)" class="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge -1">
-                                <i data-lucide="minus" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <span class="w-8 text-center text-sm font-bold ${isLow ? 'text-amber-600 dark:text-amber-400' : ''}">${p.quantity}</span>
-                            <button onclick="adjustQuantity('${p.id}', 1)" class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 border border-brand-200/70 dark:border-brand-800 flex items-center justify-center active:scale-90 transition-transform" aria-label="Menge +1">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
+                        ${quantityControls(p.id, index, l.quantity, isLow)}
                     </div>
                 `;
             }).join('');
@@ -1242,20 +1259,53 @@
             sel.innerHTML = CATEGORIES.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
         }
 
-        function populateCabinetSelect(selectedCabId = null) {
-            const sel = document.getElementById('part-cabinet');
-            sel.innerHTML = cabinets.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-            if (selectedCabId) sel.value = selectedCabId;
+        function fillBinSelect(row, selectedBinCode = null) {
+            const cab = cabinets.find(c => c.id === row.querySelector('.loc-cabinet').value);
+            const codes = cab ? getBinCodesForCabinet(cab) : [];
+            const select = row.querySelector('.loc-bin');
+            select.innerHTML = codes.map(code => `<option value="${escapeHtml(code)}">${escapeHtml(code)}</option>`).join('');
+            if (codes.includes(selectedBinCode)) select.value = selectedBinCode;
         }
 
-        function populateBinSelect(selectedBinCode = null) {
-            const cabId = document.getElementById('part-cabinet').value;
-            const cab = cabinets.find(c => c.id === cabId);
-            const sel = document.getElementById('part-bin');
-            if (!cab) { sel.innerHTML = ''; return; }
-            const codes = getBinCodesForCabinet(cab);
-            sel.innerHTML = codes.map(code => `<option value="${code}">${code}</option>`).join('');
-            if (selectedBinCode && codes.includes(selectedBinCode)) sel.value = selectedBinCode;
+        function addLocationRow(location = {}) {
+            const field = 'w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700';
+            const row = document.createElement('div');
+            row.className = 'loc-row p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2';
+            row.innerHTML = `
+                <div class="grid grid-cols-2 gap-2">
+                    <select class="loc-cabinet ${field}" aria-label="Magazin">${cabinets.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}</select>
+                    <select class="loc-bin font-mono ${field}" aria-label="Schublade"></select>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="number" class="loc-quantity ${field}" required min="0" aria-label="Stückzahl" title="Stückzahl">
+                    <input type="text" class="loc-sublocation col-span-2 ${field}" placeholder="Beutel/Fach (optional)" aria-label="Beutel- oder Fach-Hinweis">
+                </div>
+                <button type="button" class="loc-remove text-[11px] font-semibold text-rose-600 dark:text-rose-400">Lagerort entfernen</button>`;
+
+            const cabinetSelect = row.querySelector('.loc-cabinet');
+            cabinetSelect.value = location.cabinetId || activeCabinetId;
+            cabinetSelect.onchange = () => fillBinSelect(row);
+            fillBinSelect(row, location.binCode);
+            row.querySelector('.loc-quantity').value = location.quantity ?? 10;
+            row.querySelector('.loc-sublocation').value = location.subLocation || '';
+            row.querySelector('.loc-remove').onclick = () => { row.remove(); updateRemoveButtons(); };
+            document.getElementById('part-locations').appendChild(row);
+            updateRemoveButtons();
+        }
+
+        // Ein Bauteil braucht mindestens einen Lagerort.
+        function updateRemoveButtons() {
+            const buttons = document.querySelectorAll('#part-locations .loc-remove');
+            buttons.forEach(b => b.classList.toggle('hidden', buttons.length === 1));
+        }
+
+        function collectLocations() {
+            return [...document.querySelectorAll('#part-locations .loc-row')].map(row => ({
+                cabinetId: row.querySelector('.loc-cabinet').value,
+                binCode: row.querySelector('.loc-bin').value,
+                subLocation: row.querySelector('.loc-sublocation').value.trim(),
+                quantity: Math.max(0, Number(row.querySelector('.loc-quantity').value) || 0)
+            }));
         }
 
         function openPartModal(id = null, presetCabinetId = null, presetBinCode = null) {
@@ -1272,10 +1322,8 @@
                 document.getElementById('part-package').value = p.pkg || '';
                 document.getElementById('part-spec').value = p.spec || '';
                 renderDynamicSpecFields(p.specs || {});
-                populateCabinetSelect(p.cabinetId);
-                populateBinSelect(p.binCode);
-                document.getElementById('part-sublocation').value = p.subLocation || '';
-                document.getElementById('part-quantity').value = p.quantity;
+                document.getElementById('part-locations').innerHTML = '';
+                p.locations.forEach(addLocationRow);
                 document.getElementById('part-min-quantity').value = p.minQuantity ?? 5;
                 document.getElementById('part-datasheet').value = p.datasheet || '';
                 document.getElementById('part-notes').value = p.notes || '';
@@ -1286,8 +1334,8 @@
                 document.getElementById('part-id').value = '';
                 document.getElementById('part-spec').value = '';
                 renderDynamicSpecFields({});
-                populateCabinetSelect(presetCabinetId || activeCabinetId);
-                populateBinSelect(presetBinCode);
+                document.getElementById('part-locations').innerHTML = '';
+                addLocationRow({ cabinetId: presetCabinetId || activeCabinetId, binCode: presetBinCode });
                 currentModalImage = null;
                 deleteBtn.classList.add('hidden');
             }
@@ -1353,10 +1401,7 @@
                 pkg: document.getElementById('part-package').value.trim(),
                 spec: specSummary,
                 specs: specs,
-                cabinetId: document.getElementById('part-cabinet').value,
-                binCode: document.getElementById('part-bin').value,
-                subLocation: document.getElementById('part-sublocation').value.trim(),
-                quantity: Number(document.getElementById('part-quantity').value) || 0,
+                locations: collectLocations(),
                 minQuantity: Number(document.getElementById('part-min-quantity').value) || 0,
                 datasheet: document.getElementById('part-datasheet').value.trim(),
                 notes: document.getElementById('part-notes').value.trim(),
@@ -1369,7 +1414,7 @@
                 showToast('Bauteil aktualisiert');
             } else {
                 parts.unshift(newPart);
-                showToast(`In Schublade ${newPart.binCode} abgelegt`);
+                showToast(`In Schublade ${newPart.locations.map(l => l.binCode).join(', ')} abgelegt`);
             }
 
             saveData();
@@ -1426,7 +1471,9 @@
             }
             const cab = cabinets.find(c => c.id === activeCabinetId);
             if (!cab) return;
-            const count = parts.filter(p => p.cabinetId === cab.id).length;
+            const affected = parts.filter(p => p.locations.some(l => l.cabinetId === cab.id));
+            const count = affected.length;
+            const onlyHere = affected.filter(p => p.locations.every(l => l.cabinetId === cab.id)).length;
             if (count === 0) {
                 openConfirmModal('Magazin löschen?', `"${cab.name}" ist leer und wird entfernt.`, () => deleteCabinet(cab.id));
                 return;
@@ -1442,10 +1489,10 @@
                 deleteCabinet(cab.id, targetId);
             };
             const removeButton = document.getElementById('delete-cab-all');
-            removeButton.textContent = `Magazin und ${label} löschen`;
+            removeButton.textContent = 'Magazin samt Bestand darin löschen';
             removeButton.onclick = () => {
                 closeDeleteCabinetModal();
-                openConfirmModal('Wirklich alles löschen?', `${label} aus "${cab.name}" werden dauerhaft gelöscht.`, () => deleteCabinet(cab.id));
+                openConfirmModal('Wirklich alles löschen?', `Der Bestand in "${cab.name}" wird dauerhaft gelöscht. Bauteile ohne anderen Lagerort (${onlyHere}) verschwinden ganz.`, () => deleteCabinet(cab.id));
             };
             document.getElementById('delete-cab-modal').classList.remove('hidden');
             document.getElementById('delete-cab-modal').classList.add('flex');
@@ -1462,12 +1509,22 @@
             if (target) {
                 const codes = getBinCodesForCabinet(target);
                 parts = parts.map(p => {
-                    if (p.cabinetId !== cabId) return p;
-                    const sameSpot = `${target.prefix}-${String(p.binCode).split('-').pop()}`;
-                    return { ...p, cabinetId: target.id, binCode: codes.includes(sameSpot) ? sameSpot : codes[0] };
+                    const locations = [];
+                    p.locations.forEach(l => {
+                        const sameSpot = `${target.prefix}-${String(l.binCode).split('-').pop()}`;
+                        const moved = l.cabinetId !== cabId ? { ...l }
+                            : { ...l, cabinetId: target.id, binCode: codes.includes(sameSpot) ? sameSpot : codes[0] };
+                        // Treffen zwei Einträge am selben Ort zusammen, werden die Mengen addiert.
+                        const twin = locations.find(x => x.cabinetId === moved.cabinetId && x.binCode === moved.binCode && x.subLocation === moved.subLocation);
+                        if (twin) twin.quantity += moved.quantity;
+                        else locations.push(moved);
+                    });
+                    return { ...p, locations };
                 });
             } else {
-                parts = parts.filter(p => p.cabinetId !== cabId);
+                parts = parts
+                    .map(p => ({ ...p, locations: p.locations.filter(l => l.cabinetId !== cabId) }))
+                    .filter(p => p.locations.length > 0);
             }
             cabinets = cabinets.filter(c => c.id !== cabId);
             activeCabinetId = target ? target.id : cabinets[0].id;
@@ -1488,8 +1545,9 @@
 
         function exportCSV() {
             const headers = ['Name', 'Kategorie', 'Wert/Spec', 'SpecsJSON', 'Bauform', 'Stueckzahl', 'Mindestbestand', 'Magazin', 'Schublade', 'Beutel-Hinweis', 'Datasheet', 'Notizen'];
-            const rows = parts.map(p => {
-                const cab = cabinets.find(c => c.id === p.cabinetId);
+            // Eine Zeile je Lagerort; der Mindestbestand gilt für die Summe.
+            const rows = parts.flatMap(p => p.locations.map(l => {
+                const cab = cabinets.find(c => c.id === l.cabinetId);
                 const specText = formatSpecBadges(p.category, p.specs, p.spec).join(' ');
                 return [
                     `"${(p.name || '').replace(/"/g, '""')}"`,
@@ -1497,21 +1555,21 @@
                     `"${specText.replace(/"/g, '""')}"`,
                     `"${JSON.stringify(p.specs || {}).replace(/"/g, '""')}"`,
                     `"${(p.pkg || '').replace(/"/g, '""')}"`,
-                    p.quantity,
+                    l.quantity,
                     p.minQuantity || 0,
                     `"${(cab ? cab.name : '').replace(/"/g, '""')}"`,
-                    `"${(p.binCode || '').replace(/"/g, '""')}"`,
-                    `"${(p.subLocation || '').replace(/"/g, '""')}"`,
+                    `"${(l.binCode || '').replace(/"/g, '""')}"`,
+                    `"${(l.subLocation || '').replace(/"/g, '""')}"`,
                     `"${(p.datasheet || '').replace(/"/g, '""')}"`,
                     `"${(p.notes || '').replace(/"/g, '""')}"`
                 ];
-            });
+            }));
             downloadFile('\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n'), 'elektroinventar.csv', 'text/csv;charset=utf-8;');
             showToast('CSV exportiert');
         }
 
         function exportJSON() {
-            downloadFile(JSON.stringify({ version: 2, cabinets, parts }, null, 2), 'elektroinventar-backup.json', 'application/json');
+            downloadFile(JSON.stringify({ version: 3, cabinets, parts }, null, 2), 'elektroinventar-backup.json', 'application/json');
             showToast('JSON-Backup gespeichert');
         }
 
@@ -1524,7 +1582,7 @@
                     const data = JSON.parse(e.target.result);
                     if (Array.isArray(data.cabinets) && Array.isArray(data.parts)) {
                         cabinets = data.cabinets;
-                        parts = data.parts;
+                        parts = data.parts.map(normalizePart);
                         activeCabinetId = cabinets[0]?.id || 'cab-a';
                         saveData();
                         renderAll();
