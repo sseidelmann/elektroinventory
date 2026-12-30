@@ -148,7 +148,7 @@
                 <div class="bg-white dark:bg-slate-900 p-3 md:flex md:items-center md:justify-between rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
                     <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-[11px] md:text-xs font-medium mb-1 md:mb-0">
                         <i data-lucide="layers" class="w-3.5 h-3.5 text-brand-500"></i>
-                        <span>Typen</span>
+                        <span>Lots</span>
                     </div>
                     <div class="text-xl font-bold tracking-tight" id="stat-total-types">0</div>
                 </div>
@@ -1292,7 +1292,7 @@
                             <!-- Klickbarer Schubladen-Badge -->
                             <button onclick="jumpToBin('${first.cabinetId}', '${escapeHtml(first.binCode)}')" class="shrink-0 w-16 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center active:scale-95 transition-transform" title="In Raster-Ansicht zeigen">
                                 <span class="font-mono text-xs font-bold text-brand-700 dark:text-brand-400">${escapeHtml(first.binCode)}</span>
-                                ${!single ? `<span class="text-[9px] text-slate-500 font-medium">+${p.locations.length - 1} weitere</span>` : binCount > 1 ? `<span class="text-[9px] text-slate-500 font-medium">${binCount} Typen</span>` : `<span class="text-[9px] text-slate-400">Einzel</span>`}
+                                ${!single ? `<span class="text-[9px] text-slate-500 font-medium">+${p.locations.length - 1} weitere</span>` : binCount > 1 ? `<span class="text-[9px] text-slate-500 font-medium">${binCount} Lots</span>` : `<span class="text-[9px] text-slate-400">Einzel</span>`}
                             </button>
 
                             ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" onclick="openPartView('${p.id}')" class="shrink-0 w-12 h-12 rounded-xl object-cover cursor-pointer">` : ''}
@@ -1406,6 +1406,10 @@
             grid.innerHTML = codes.map(code => {
                 const binParts = parts.filter(p => isInBin(p, cab.id, code));
                 const hasLow = binParts.some(isLowStock);
+                // Nur die Stückzahl, die in dieser Schublade liegt.
+                const pieces = binParts.flatMap(p => p.locations)
+                    .filter(l => l.cabinetId === cab.id && l.binCode === code)
+                    .reduce((sum, l) => sum + Number(l.quantity || 0), 0);
                 const uniqueCats = [...new Set(binParts.map(p => p.category))];
                 const dots = uniqueCats.slice(0, 5).map(cat => `<span class="w-2 h-2 rounded-full ${getCategoryMeta(cat).dot}"></span>`).join('');
                 const isHighlight = highlightBinCode === code;
@@ -1427,7 +1431,8 @@
                         </div>
                         <div class="mt-1">
                             ${binParts.length > 0
-                                ? `<div class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 leading-tight">${binParts.length} ${binParts.length === 1 ? 'Typ' : 'Typen'}</div>
+                                ? `<div class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 leading-tight">${binParts.length} ${binParts.length === 1 ? 'Lot' : 'Lots'}</div>
+                                   <div class="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">${pieces} ${pieces === 1 ? 'Teil' : 'Teile'}</div>
                                    <div class="flex items-center gap-1 mt-1 flex-wrap">${dots}</div>`
                                 : `<span class="text-[10px] text-slate-400">Leer</span>`
                             }
