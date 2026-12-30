@@ -1,7 +1,7 @@
 // Pinbelegungen für den Reiter "Tools" und die Bauteil-Ansicht.
 // Geprüft an: TI LM1117 (SNOS412Q), TI LM340/LM78xx (SNOSBT0L),
 // NodeMCU DevKit V1.0 (Pinplan und Schaltplan), onsemi BC546–550 (BC550/D) und BC556–558 (BC556B/D),
-// Handson Technology L298N-Modul (MDU-1049).
+// Handson Technology L298N-Modul (MDU-1049), Infineon IRFZ44NPbF, IR IRLB8721PbF.
 // Neue Einträge nur mit geprüfter Quelle: ein falsches Pinout kann Bauteile zerstören.
 const Pinouts = (() => {
     const text = (x, y, content, extra = '') => `<text x="${x}" y="${y}" text-anchor="middle" fill="currentColor" ${extra}>${content}</text>`;
@@ -69,6 +69,12 @@ const Pinouts = (() => {
             + warning('Gilt für BC-Typen im TO-92. Andere Transistoren (z. B. 2N2222, 2N3904) sind oft anders belegt.');
     }
 
+    function mosfet(rows, note) {
+        return drawings(regulator('TO-220', 'Metallfahne = Drain (Pin 2)', ['Gate', 'Drain', 'Source']))
+            + facts([['Typ', 'N-Kanal-MOSFET'], ...rows])
+            + warning(`${note} 10 kΩ von Gate nach Source halten ihn beim Einschalten sicher aus.`);
+    }
+
     // L298N-Modul von oben, Kühlkörper rechts.
     function l298n() {
         const label = (x, y, content, anchor = 'start') => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="currentColor" font-size="12">${content}</text>`;
@@ -131,6 +137,20 @@ const Pinouts = (() => {
             match: /bc[\s-]?(556|557|558)/i,
             render: () => transistor('PNP (BC556–BC558)', [['Spannung CE', 'max. −45 V (BC556: −65 V, BC558: −30 V)'], ['Strom', 'max. −100 mA'], ['Verlustleistung', '625 mW']],
                 'je nach Gruppe A, B oder C, 120–800')
+        },
+        {
+            id: 'irfz44n', group: 'Transistoren', name: 'IRFZ44N', sub: 'N-Kanal-MOSFET',
+            match: /irf[\s-]?z[\s-]?44/i,
+            render: () => mosfet([['Spannung DS', 'max. 55 V'], ['Strom', 'max. 49 A bei 25 °C Gehäuse'], ['RDS(on)', 'max. 17,5 mΩ bei 10 V am Gate'],
+                ['Schwellenspannung', '2–4 V'], ['Gate', 'max. ±20 V']],
+                'Kein Logic-Level: mit 3,3 V oder 5 V vom Mikrocontroller schaltet er nicht voll durch. Nimm 10 V am Gate.')
+        },
+        {
+            id: 'irlb8721', group: 'Transistoren', name: 'IRLB8721', sub: 'Logic-Level-MOSFET',
+            match: /irl[\s-]?b[\s-]?8721/i,
+            render: () => mosfet([['Spannung DS', 'max. 30 V'], ['Strom', 'max. 62 A bei 25 °C Gehäuse'], ['RDS(on)', 'max. 8,7 mΩ bei 10 V, 16 mΩ bei 4,5 V'],
+                ['Schwellenspannung', '1,35–2,35 V'], ['Gate', 'max. ±20 V']],
+                'Für 5 V am Gate gut geeignet. Bei 3,3 V garantiert das Datenblatt keinen Widerstand, dort nur für kleine Ströme einplanen.')
         },
         {
             id: 'l298n', group: 'Boards & Module', name: 'L298N', sub: 'Motortreiber-Modul',
