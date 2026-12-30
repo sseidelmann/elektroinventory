@@ -738,10 +738,12 @@
               packages: ['Modul/Board', 'Breakout', 'Shield', 'HAT'] },
             { name: 'Opto', dot: 'bg-amber-600', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
               fields: [
-                { key: 'type', label: 'Typ', options: ['LED-Anzeige', 'Display', 'Optokoppler', 'Fotodiode', 'Fototransistor', 'LDR', 'Laser'] },
+                { key: 'type', label: 'Typ', options: ['LED-Anzeige', 'Display', 'Optokoppler', 'Fotodiode', 'Fototransistor', 'IR-Empfänger', 'LDR', 'Laser'] },
                 { key: 'color', label: 'Farbe', options: ['Rot', 'Grün', 'Blau', 'Gelb', 'Warmweiß', 'Kaltweiß', 'RGB', 'IR', 'UV'] },
                 { key: 'vf', label: 'Flussspannung Vf', placeholder: 'z.B. 2.0', suffix: 'V' },
                 { key: 'if_ma', label: 'Strom If', placeholder: 'z.B. 20', suffix: 'mA' },
+                { key: 'supplyV', label: 'Versorgungsspannung', placeholder: 'z.B. 2.5-5.5', suffix: 'V' },
+                { key: 'freq', label: 'Trägerfrequenz', placeholder: 'z.B. 38', suffix: 'kHz' },
               ],
               packages: ['DIP-4', 'DIP-6', '7-Segment'] },
             { name: 'Platine', dot: 'bg-green-500', badge: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
@@ -1910,7 +1912,7 @@
 
         async function exportJSON() {
             const files = await Attachments.exportFiles();
-            downloadFile(JSON.stringify({ version: 8, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
+            downloadFile(JSON.stringify({ version: 9, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
             showToast('JSON-Backup gespeichert');
         }
 
