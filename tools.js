@@ -149,7 +149,7 @@ const ResistorTool = (() => {
 
 // Navigation im Reiter "Tools": Menü -> Werkzeug -> (bei Pinouts) Detail.
 const ToolNav = (() => {
-    const TITLES = { resistor: 'Widerstands-Farbringe', pinouts: 'Pinouts' };
+    const TITLES = { resistor: 'Widerstands-Farbringe', led: 'LED-Vorwiderstand', divider: 'Spannungsteiler', ohm: 'Ohm & Leistung', pinouts: 'Pinouts' };
     let current = null;
     const show = (id, visible) => document.getElementById(id).classList.toggle('hidden', !visible);
 
@@ -164,6 +164,7 @@ const ToolNav = (() => {
         show('tool-page', true);
         Object.keys(TITLES).forEach(name => show(`tool-${name}`, name === tool));
         header(TITLES[tool], 'Tools');
+        Calculators.render();
         window.scrollTo(0, 0);
     }
 

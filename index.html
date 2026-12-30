@@ -247,6 +247,21 @@
                     <span class="block text-sm font-bold">Pinouts</span>
                     <span class="block text-[11px] text-slate-500 dark:text-slate-400">Anschlussbelegungen nachschlagen</span>
                 </button>
+                <button type="button" data-tool="led" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-2">
+                    <i data-lucide="lightbulb" class="w-6 h-6 text-brand-500"></i>
+                    <span class="block text-sm font-bold">LED-Vorwiderstand</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Mit Abgleich zum Bestand</span>
+                </button>
+                <button type="button" data-tool="divider" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-2">
+                    <i data-lucide="split" class="w-6 h-6 text-brand-500"></i>
+                    <span class="block text-sm font-bold">Spannungsteiler</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Widerstandspaare finden</span>
+                </button>
+                <button type="button" data-tool="ohm" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-2">
+                    <i data-lucide="zap" class="w-6 h-6 text-brand-500"></i>
+                    <span class="block text-sm font-bold">Ohm &amp; Leistung</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">U, I, R und P berechnen</span>
+                </button>
             </div>
             <div id="tool-page" class="hidden space-y-3">
                 <div class="flex items-center gap-2">
@@ -282,6 +297,9 @@
                     </div>
                     <div id="res-pickers" class="space-y-3"></div>
                 </div>
+                <div id="tool-led" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3"></div>
+                <div id="tool-divider" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3"></div>
+                <div id="tool-ohm" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3"></div>
                 <div id="tool-pinouts" class="hidden">
                     <div id="pin-index" class="space-y-3">
                         <input type="search" id="pin-search" aria-label="Pinout suchen" placeholder="Suchen: z.B. 7805, NPN, ESP" class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm">
@@ -1154,6 +1172,7 @@
             renderCabinetTabs();
             renderCabinetGrid();
             Pinouts.render();
+            Calculators.render();
             lucide.createIcons();
         }
 
@@ -2246,5 +2265,6 @@
     <script src="back-button.js"></script>
     <script src="tools.js"></script>
     <script src="pinouts.js"></script>
+    <script src="calculators.js"></script>
 </body>
 </html>
