@@ -489,7 +489,7 @@
                     <div class="flex items-center justify-between">
                         <div class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-brand-500"></i>
-                            Technische Werte (<span id="dynamic-spec-cat-label">Widerstand</span>)
+                            <span>Technische Werte (<span id="dynamic-spec-cat-label">Widerstand</span>)</span>
                         </div>
                         <span class="text-[10px] font-medium text-slate-400">Live-Vorschau ↓</span>
                     </div>
@@ -657,8 +657,8 @@
             { name: 'Batterie', dot: 'bg-lime-500', badge: 'bg-lime-100 text-lime-700 dark:bg-lime-900/40 dark:text-lime-300',
               fields: [
                 { key: 'type', label: 'Typ', options: ['Alkali', 'Lithium', 'NiMH', 'Li-Ion', 'LiPo', 'Blei', 'Knopfzelle'] },
-                { key: 'voltage', label: 'Spannung', placeholder: 'z.B. 1.5V' },
-                { key: 'capacity', label: 'Kapazität', placeholder: 'z.B. 2000mAh' },
+                { key: 'voltage', label: 'Spannung', placeholder: 'z.B. 1.5', suffix: 'V' },
+                { key: 'capacity', label: 'Kapazität', placeholder: 'z.B. 2000', suffix: 'mAh' },
                 { key: 'rechargeable', label: 'Aufladbar', options: ['Akku', 'Einweg'] },
               ],
               packages: ['AA', 'AAA', 'C', 'D', '9V-Block', '18650', 'CR2032', 'CR2025', 'LR44'] },
@@ -666,7 +666,7 @@
               fields: [
                 { key: 'type', label: 'Typ', options: ['Gleichrichter', 'Schottky', 'Zener', 'TVS', 'Signal', 'Brückengleichrichter'] },
                 { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 100', suffix: 'V' },
-                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 1A / 200mA' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 1', unitKey: 'maxIUnit', units: ['mA', 'A'] },
               ],
               packages: ['DO-35', 'DO-41', 'DO-201', 'SOD-123', 'SOD-323', 'SMA', 'SMB', 'TO-220'] },
             { name: 'Gehäuse', dot: 'bg-stone-500', badge: 'bg-stone-100 text-stone-700 dark:bg-stone-900/40 dark:text-stone-300',
@@ -679,7 +679,7 @@
             { name: 'IC', dot: 'bg-cyan-500', badge: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
               fields: [
                 { key: 'type', label: 'Art', placeholder: 'z.B. Mikrocontroller', suggestions: ['Mikrocontroller', 'Operationsverstärker', 'Spannungsregler', 'Logik', 'Timer', 'Speicher', 'Treiber', 'Wandler'] },
-                { key: 'supplyV', label: 'Versorgungsspannung', placeholder: 'z.B. 3.3-5V' },
+                { key: 'supplyV', label: 'Versorgungsspannung', placeholder: 'z.B. 3.3-5', suffix: 'V' },
                 { key: 'desc', label: 'Funktion / Beschreibung', placeholder: 'z.B. Timer, OpAmp' },
               ],
               packages: ['DIP-8', 'DIP-14', 'DIP-16', 'DIP-28', 'SOIC-8', 'SOIC-16', 'TSSOP', 'TQFP-32', 'QFN', 'TO-220'] },
@@ -695,7 +695,7 @@
             { name: 'Kondensator', dot: 'bg-violet-500', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300',
               fields: [
                 { key: 'value', label: 'Kapazität', placeholder: 'z.B. 100', units: ['pF', 'nF', 'µF', 'mF', 'F'], unit: 'µF' },
-                { key: 'voltage', label: 'Spannungsfestigkeit', placeholder: 'z.B. 25V', suggestions: ['6.3V', '10V', '16V', '25V', '35V', '50V', '63V', '100V', '250V', '400V'] },
+                { key: 'voltage', label: 'Spannungsfestigkeit', placeholder: 'z.B. 25', suffix: 'V', suggestions: ['6.3', '10', '16', '25', '35', '50', '63', '100', '250', '400'] },
                 { key: 'capType', label: 'Typ / Dielektrikum', options: ['Keramik/MLCC', 'Elko', 'Tantal', 'Folie'] },
               ],
               packages: ['THT Radial', 'THT Axial', '0402', '0603', '0805', '1206', 'SMD Elko'] },
@@ -710,7 +710,7 @@
               fields: [
                 { key: 'type', label: 'Typ', options: ['Breitband', 'Tieftöner', 'Hochtöner', 'Piezo', 'Summer', 'Mikrofon'] },
                 { key: 'impedance', label: 'Impedanz', placeholder: 'z.B. 8', suffix: 'Ω' },
-                { key: 'power', label: 'Leistung', placeholder: 'z.B. 0.5W' },
+                { key: 'power', label: 'Leistung', placeholder: 'z.B. 0.5', suffix: 'W' },
                 { key: 'diameter', label: 'Durchmesser', placeholder: 'z.B. 40', suffix: 'mm' },
               ],
               packages: ['Rund', 'Oval', 'Print', 'Mit Gehäuse'] },
@@ -731,7 +731,7 @@
             { name: 'Module', dot: 'bg-teal-500', badge: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
               fields: [
                 { key: 'type', label: 'Art', placeholder: 'z.B. Sensor', suggestions: ['Mikrocontroller-Board', 'Sensor', 'Display', 'Funk', 'Relais', 'Spannungsversorgung', 'Motortreiber'] },
-                { key: 'supplyV', label: 'Versorgungsspannung', placeholder: 'z.B. 3.3-5V' },
+                { key: 'supplyV', label: 'Versorgungsspannung', placeholder: 'z.B. 3.3-5', suffix: 'V' },
                 { key: 'interface', label: 'Schnittstelle', placeholder: 'z.B. I²C', suggestions: ['I²C', 'SPI', 'UART', 'Digital', 'Analog', 'USB', 'WLAN', 'Bluetooth'] },
                 { key: 'custom', label: 'Beschreibung', placeholder: 'z.B. Temperatur und Feuchte' },
               ],
@@ -763,7 +763,7 @@
                 { key: 'type', label: 'Typ', options: ['Kippschalter', 'Wippschalter', 'Schiebeschalter', 'Drehschalter', 'DIP-Schalter', 'Schlüsselschalter', 'Mikroschalter'] },
                 { key: 'contacts', label: 'Kontakte', placeholder: 'z.B. 1× UM', suggestions: ['1× EIN', '1× UM', '2× EIN', '2× UM'] },
                 { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 250', suffix: 'V' },
-                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 3A' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 3', unitKey: 'maxIUnit', units: ['mA', 'A'] },
               ],
               packages: ['Frontmontage', 'Print', 'Snap-in', 'SMD'] },
             { name: 'Schrauben', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
@@ -777,7 +777,7 @@
               packages: ['DIN 912', 'DIN 7985', 'DIN 965', 'DIN 933', 'DIN 934', 'DIN 125'] },
             { name: 'Sicherung', dot: 'bg-red-500', badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
               fields: [
-                { key: 'rating', label: 'Nennstrom', placeholder: 'z.B. 1.6A' },
+                { key: 'rating', label: 'Nennstrom', placeholder: 'z.B. 1.6', unitKey: 'ratingUnit', units: ['mA', 'A'] },
                 { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 250', suffix: 'V' },
                 { key: 'trip', label: 'Charakteristik', options: ['Flink (F)', 'Mittelträge (M)', 'Träge (T)', 'Rückstellend (PTC)', 'Thermosicherung'] },
               ],
@@ -787,14 +787,14 @@
                 { key: 'type', label: 'Typ', options: ['Linearregler / LDO', 'Step-Down (Buck)', 'Step-Up (Boost)', 'Step-Up/Down', 'Isoliert (DC/DC)', 'Netzteil (AC/DC)', 'Laderegler'] },
                 { key: 'vin', label: 'Eingangsspannung', placeholder: 'z.B. 4.5-12', suffix: 'V' },
                 { key: 'vout', label: 'Ausgangsspannung', placeholder: 'z.B. 3.3', suffix: 'V' },
-                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 800mA' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 800', unitKey: 'maxIUnit', units: ['mA', 'A'] },
                 { key: 'adjust', label: 'Ausgang', options: ['Fest', 'Einstellbar'] },
               ],
               packages: ['Modul/Board', 'SOT-23', 'SOT-89', 'SOT-223', 'TO-92', 'TO-220', 'TO-252', 'TO-263', 'DIP-8', 'SOIC-8'] },
             { name: 'Spule', dot: 'bg-purple-500', badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
               fields: [
                 { key: 'value', label: 'Induktivität', placeholder: 'z.B. 100', units: ['nH', 'µH', 'mH', 'H'], unit: 'µH' },
-                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 500mA' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 500', unitKey: 'maxIUnit', units: ['mA', 'A'] },
                 { key: 'dcr', label: 'DC-Widerstand', placeholder: 'z.B. 0.2', suffix: 'Ω' },
                 { key: 'type', label: 'Typ', options: ['Drossel', 'Ringkern', 'Luftspule', 'Ferritperle', 'Trafo', 'Übertrager'] },
               ],
@@ -812,14 +812,14 @@
                 { key: 'type', label: 'Typ', options: ['Kurzhubtaster', 'Drucktaster', 'Endschalter', 'Not-Aus', 'Encoder mit Taster'] },
                 { key: 'contact', label: 'Kontakt', options: ['Schließer', 'Öffner', 'Wechsler'] },
                 { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 24', suffix: 'V' },
-                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 50mA' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 50', unitKey: 'maxIUnit', units: ['mA', 'A'] },
               ],
               packages: ['6×6mm', '12×12mm', 'Frontmontage', 'Print', 'SMD'] },
             { name: 'Transistor', dot: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
               fields: [
                 { key: 'type', label: 'Typ', options: ['NPN', 'PNP', 'N-Kanal MOSFET', 'P-Kanal MOSFET', 'JFET', 'IGBT', 'Darlington', 'Triac', 'Thyristor'] },
                 { key: 'maxV', label: 'Max. Spannung', placeholder: 'z.B. 45', suffix: 'V' },
-                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 100mA' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 100', unitKey: 'maxIUnit', units: ['mA', 'A'] },
                 { key: 'hfe', label: 'Verstärkung hFE', placeholder: 'z.B. 200' },
               ],
               packages: ['TO-92', 'TO-220', 'TO-247', 'TO-252', 'SOT-23', 'SOT-223'] },
@@ -840,7 +840,7 @@
             { name: 'Widerstand', dot: 'bg-sky-500', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
               fields: [
                 { key: 'value', label: 'Widerstandswert', placeholder: 'z.B. 10 oder 220', units: ['Ω', 'kΩ', 'MΩ'], unit: 'kΩ' },
-                { key: 'power', label: 'Leistung', placeholder: 'z.B. 0.25W', suggestions: ['0.125W', '0.25W', '0.5W', '1W', '2W', '5W'] },
+                { key: 'power', label: 'Leistung', placeholder: 'z.B. 0.25', suffix: 'W', suggestions: ['0.125', '0.25', '0.5', '1', '2', '5'] },
                 { key: 'tolerance', label: 'Toleranz', options: ['±0.1%', '±1%', '±5%', '±10%'] },
               ],
               packages: ['Axial THT', '0402', '0603', '0805', '1206', 'THT stehend', 'Potentiometer'] },
@@ -1116,9 +1116,7 @@
         // ==================== FILTER ====================
         // Zur Auswahl stehen nur Werte, die bei den Bauteilen auch vorkommen.
         function filterSpecText(part, field) {
-            const value = part.specs?.[field.key];
-            if (!value) return '';
-            return field.units ? `${value} ${part.specs.unit || field.unit}` : `${value}${field.suffix || ''}`;
+            return specValueText(field, part.specs);
         }
 
         // Werte mit Einheit nach Größenordnung sortieren (Ω vor kΩ), sonst natürlich.
@@ -1489,22 +1487,44 @@
                 </button>`).join('')}</div>`;
         }
 
+        // Die Einheit wird nur an reine Zahlen gehängt, ältere Eingaben wie "25V" bleiben unverändert.
+        function specValueText(field, specs) {
+            const value = specs?.[field.key];
+            if (!value) return '';
+            const endsWithNumber = /\d$/.test(value);
+            if (field.units) {
+                const unit = specs[field.unitKey || 'unit'] || field.unit;
+                return endsWithNumber && unit ? `${value} ${unit}` : value;
+            }
+            return endsWithNumber && field.suffix ? `${value}${field.suffix}` : value;
+        }
+
+        // Fürs Formular: Einheit aus älteren Eingaben herauslösen ("25V" -> "25", "800mA" -> "800" + mA).
+        function splitUnit(field, specs) {
+            const raw = specs[field.key] || '';
+            const unitKey = field.unitKey || 'unit';
+            let value = raw, unit = specs[unitKey] || field.unit || '';
+            const match = raw.match(/^([\d.,]+(?:\s*[-–]\s*[\d.,]+)?)\s*([a-zA-Z]+)$/);
+            if (field.suffix && match && match[2].toLowerCase() === field.suffix.toLowerCase()) value = match[1];
+            if (field.unitKey) {
+                if (match && field.units.includes(match[2])) [value, unit] = [match[1], match[2]];
+                // Ohne Angabe nach Größe vorschlagen: ab 30 ist eher mA gemeint.
+                else if (!unit) unit = parseFloat(value.replace(',', '.')) >= 30 || !value ? 'mA' : 'A';
+            }
+            return { value, unit };
+        }
+
         function formatSpecBadges(category, specs, fallbackSpec = '') {
             const fallback = fallbackSpec ? [fallbackSpec] : [];
             if (!specs || typeof specs !== 'object') return fallback;
-            const badges = getCategoryMeta(category).fields.flatMap(f => {
-                const value = specs[f.key];
-                if (!value) return [];
-                if (f.units) return [`${value} ${specs.unit || f.unit}`];
-                return [f.suffix ? `${value}${f.suffix}` : value];
-            });
+            const badges = getCategoryMeta(category).fields.map(f => specValueText(f, specs)).filter(Boolean);
             return badges.length > 0 ? badges : fallback;
         }
 
         function specFieldHtml(f, specs) {
             const box = 'w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm';
             const label = text => `<label for="spec-${f.key}" class="block text-[10px] font-semibold text-slate-500 mb-0.5">${escapeHtml(text)}</label>`;
-            const value = specs[f.key] || '';
+            const { value, unit } = splitUnit(f, specs);
             const option = (o, selected) => `<option value="${escapeHtml(o)}" ${o === selected ? 'selected' : ''}>${escapeHtml(o)}</option>`;
             if (f.options) {
                 // Gespeicherte Werte außerhalb der Liste bleiben wählbar.
@@ -1518,8 +1538,8 @@
             if (!f.units) return `<div>${label(title)}${input}</div>`;
             return `<div class="col-span-2 grid grid-cols-3 gap-2">
                 <div class="col-span-2">${label(f.label)}${input}</div>
-                <div><label for="spec-unit" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Einheit</label>
-                    <select id="spec-unit" data-spec="unit" onchange="updateSpecPreview()" class="${box}">${f.units.map(u => option(u, specs.unit || f.unit)).join('')}</select></div>
+                <div><label for="spec-${f.unitKey || 'unit'}" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Einheit</label>
+                    <select id="spec-${f.unitKey || 'unit'}" data-spec="${f.unitKey || 'unit'}" onchange="updateSpecPreview()" class="${box}">${f.units.map(u => option(u, unit)).join('')}</select></div>
             </div>`;
         }
 
@@ -1890,7 +1910,7 @@
 
         async function exportJSON() {
             const files = await Attachments.exportFiles();
-            downloadFile(JSON.stringify({ version: 7, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
+            downloadFile(JSON.stringify({ version: 8, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
             showToast('JSON-Backup gespeichert');
         }
 
