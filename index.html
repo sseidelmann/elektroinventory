@@ -782,6 +782,15 @@
                 { key: 'trip', label: 'Charakteristik', options: ['Flink (F)', 'Mittelträge (M)', 'Träge (T)', 'Rückstellend (PTC)', 'Thermosicherung'] },
               ],
               packages: ['5×20mm', '6,3×32mm', 'TR5', 'KFZ-Flachsicherung', 'SMD 1206'] },
+            { name: 'Spannungswandler', dot: 'bg-red-700', badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+              fields: [
+                { key: 'type', label: 'Typ', options: ['Linearregler / LDO', 'Step-Down (Buck)', 'Step-Up (Boost)', 'Step-Up/Down', 'Isoliert (DC/DC)', 'Netzteil (AC/DC)', 'Laderegler'] },
+                { key: 'vin', label: 'Eingangsspannung', placeholder: 'z.B. 4.5-12', suffix: 'V' },
+                { key: 'vout', label: 'Ausgangsspannung', placeholder: 'z.B. 3.3', suffix: 'V' },
+                { key: 'maxI', label: 'Max. Strom', placeholder: 'z.B. 800mA' },
+                { key: 'adjust', label: 'Ausgang', options: ['Fest', 'Einstellbar'] },
+              ],
+              packages: ['Modul/Board', 'SOT-23', 'SOT-89', 'SOT-223', 'TO-92', 'TO-220', 'TO-252', 'TO-263', 'DIP-8', 'SOIC-8'] },
             { name: 'Spule', dot: 'bg-purple-500', badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
               fields: [
                 { key: 'value', label: 'Induktivität', placeholder: 'z.B. 100', units: ['nH', 'µH', 'mH', 'H'], unit: 'µH' },
@@ -1881,7 +1890,7 @@
 
         async function exportJSON() {
             const files = await Attachments.exportFiles();
-            downloadFile(JSON.stringify({ version: 6, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
+            downloadFile(JSON.stringify({ version: 7, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
             showToast('JSON-Backup gespeichert');
         }
 
