@@ -421,6 +421,30 @@
     </div>
 
     <!-- ==================== DRAWER: BAUTEIL HINZUFÜGEN / BEARBEITEN ==================== -->
+    <div id="view-modal" class="fixed inset-0 z-[52] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closePartView()"></div>
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col animate-slide-up">
+            <div class="flex justify-center pt-3 pb-1 cursor-pointer" onclick="closePartView()">
+                <div class="w-12 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+            </div>
+            <div class="px-5 py-2.5 flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800">
+                <h2 class="text-lg font-bold min-w-0 break-words" id="view-title"></h2>
+                <button type="button" onclick="closePartView()" class="shrink-0 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" aria-label="Schließen">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="view-body" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+            <div class="flex gap-2 p-4 border-t border-slate-100 dark:border-slate-800 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                <button type="button" onclick="duplicateViewedPart()" class="px-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" aria-label="Bauteil duplizieren" title="Duplizieren">
+                    <i data-lucide="copy" class="w-5 h-5"></i>
+                </button>
+                <button type="button" onclick="openPartModal(viewPartId)" class="flex-1 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center justify-center gap-2">
+                    <i data-lucide="pencil" class="w-4 h-4"></i> Bearbeiten
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div id="part-modal" class="fixed inset-0 z-[55] hidden">
         <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closePartModal()"></div>
         <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col animate-slide-up">
@@ -1046,6 +1070,7 @@
         }
 
         function renderAll() {
+            renderPartView();
             renderStats();
             renderCategoryChips();
             renderParts();
@@ -1266,10 +1291,10 @@
                                 ${!single ? `<span class="text-[9px] text-slate-500 font-medium">+${p.locations.length - 1} weitere</span>` : binCount > 1 ? `<span class="text-[9px] text-slate-500 font-medium">${binCount} Typen</span>` : `<span class="text-[9px] text-slate-400">Einzel</span>`}
                             </button>
 
-                            ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" onclick="openPartModal('${p.id}')" class="shrink-0 w-12 h-12 rounded-xl object-cover cursor-pointer">` : ''}
+                            ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" onclick="openPartView('${p.id}')" class="shrink-0 w-12 h-12 rounded-xl object-cover cursor-pointer">` : ''}
 
                             <!-- Infos -->
-                            <div onclick="openPartModal('${p.id}')" class="flex-1 min-w-0 cursor-pointer">
+                            <div onclick="openPartView('${p.id}')" class="flex-1 min-w-0 cursor-pointer">
                                 <div class="flex items-start justify-between gap-2">
                                     <h3 class="text-sm font-bold truncate">${escapeHtml(p.name)}</h3>
                                     ${isLow ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Niedrig</span>` : ''}
@@ -1417,6 +1442,81 @@
             }, 50);
         }
 
+        // ==================== BAUTEIL-ANSICHT ====================
+        let viewPartId = null;
+
+        function openPartView(id) {
+            viewPartId = id;
+            document.getElementById('view-modal').classList.remove('hidden');
+            renderPartView();
+            document.getElementById('view-body').scrollTop = 0;
+        }
+
+        function closePartView() {
+            viewPartId = null;
+            document.getElementById('view-modal').classList.add('hidden');
+        }
+
+        // Kopie als eigenes, noch nicht gespeichertes Bauteil im Formular öffnen.
+        function duplicateViewedPart() {
+            const id = viewPartId;
+            closePartView();
+            openPartModal(id);
+            duplicatePart();
+        }
+
+        function renderPartView() {
+            if (!viewPartId) return;
+            const p = parts.find(x => x.id === viewPartId);
+            if (!p) { closePartView(); return; }
+
+            const meta = getCategoryMeta(p.category);
+            const isLow = isLowStock(p);
+            const heading = text => `<h3 class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">${text}</h3>`;
+            const rows = meta.fields.map(f => [f.label, specValueText(f, p.specs)]).filter(([, value]) => value);
+            if (rows.length === 0 && p.spec) rows.push(['Wert', p.spec]);
+            if (p.pkg) rows.push(['Bauform', p.pkg]);
+            // Nur Web-Adressen verlinken, andere Schemata (z. B. javascript:) nicht.
+            const datasheet = /^https?:\/\//i.test(p.datasheet || '') ? p.datasheet : '';
+
+            document.getElementById('view-title').textContent = p.name;
+            document.getElementById('view-body').innerHTML = `
+                <div class="flex items-start gap-4">
+                    ${p.image ? `<img src="${escapeHtml(p.image)}" alt="Foto" class="w-40 max-w-[55%] rounded-2xl">` : ''}
+                    <div class="space-y-2">
+                        <span class="inline-block px-2 py-1 rounded-lg text-xs font-semibold ${meta.badge}">${escapeHtml(p.category)}</span>
+                        <div class="text-sm ${isLow ? 'text-amber-600 dark:text-amber-400' : ''}">Bestand: <span class="font-bold">${totalQuantity(p)}</span></div>
+                        <div class="text-[11px] text-slate-500">Mindestbestand: ${Number(p.minQuantity) || 0}${isLow ? ' • Nachkauf nötig' : ''}</div>
+                    </div>
+                </div>
+                ${rows.length ? `<dl class="rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">${rows.map(([label, value]) => `
+                    <div class="flex justify-between gap-4 px-3.5 py-2.5 text-sm">
+                        <dt class="text-slate-500 dark:text-slate-400">${escapeHtml(label)}</dt>
+                        <dd class="font-mono font-semibold text-right break-words min-w-0">${escapeHtml(value)}</dd>
+                    </div>`).join('')}</dl>` : ''}
+                ${p.attachments?.length ? `<div>${heading('Anhänge')}<div class="space-y-2">${p.attachments.map(a => `
+                    <button type="button" data-attachment="${escapeHtml(a.id)}" onclick="Attachments.open(this.dataset.attachment)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold flex items-center gap-2 text-left">
+                        <i data-lucide="paperclip" class="w-4 h-4 shrink-0 text-brand-500"></i><span class="truncate">${escapeHtml(a.name || 'Anhang')}</span>
+                    </button>`).join('')}</div></div>` : ''}
+                <div>${heading('Lagerorte')}<div class="space-y-2">${p.locations.map((l, i) => `
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                        <button type="button" data-cabinet="${escapeHtml(l.cabinetId || '')}" data-bin="${escapeHtml(l.binCode || '')}" onclick="showViewedLocation(this.dataset)" class="flex-1 min-w-0 text-left" title="In Raster-Ansicht zeigen">
+                            <span class="block font-mono text-sm font-bold text-brand-700 dark:text-brand-400">${escapeHtml(l.binCode || '')}</span>
+                            <span class="block text-[11px] text-slate-500 truncate">${escapeHtml(cabinets.find(c => c.id === l.cabinetId)?.name || '')}${l.subLocation ? ` • ${escapeHtml(l.subLocation)}` : ''}</span>
+                        </button>
+                        ${quantityControls(p.id, i, l.quantity, false)}
+                    </div>`).join('')}</div></div>
+                ${datasheet ? `<a href="${escapeHtml(datasheet)}" target="_blank" rel="noopener" class="flex items-center gap-2 text-sm font-semibold text-brand-600 dark:text-brand-400"><i data-lucide="external-link" class="w-4 h-4"></i>Datenblatt öffnen</a>` : ''}
+                ${p.notes ? `<div>${heading('Notizen')}<p class="text-sm whitespace-pre-wrap break-words">${escapeHtml(p.notes)}</p></div>` : ''}`;
+            lucide.createIcons();
+        }
+
+        function showViewedLocation({ cabinet, bin }) {
+            closePartView();
+            closeBinModal();
+            jumpToBin(cabinet, bin);
+        }
+
         // ==================== BIN DETAIL DRAWER ====================
         function openBinModal(cabinetId, binCode) {
             openBinContext = { cabinetId, binCode };
@@ -1459,8 +1559,8 @@
                 const specBadges = formatSpecBadges(p.category, p.specs, p.spec);
                 return `
                     <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border ${isLow ? 'border-amber-400' : 'border-slate-200 dark:border-slate-700'} flex items-center justify-between gap-2">
-                        ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" onclick="openPartModal('${p.id}')" class="shrink-0 w-12 h-12 rounded-xl object-cover cursor-pointer">` : ''}
-                        <div onclick="openPartModal('${p.id}')" class="flex-1 min-w-0 cursor-pointer">
+                        ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" onclick="openPartView('${p.id}')" class="shrink-0 w-12 h-12 rounded-xl object-cover cursor-pointer">` : ''}
+                        <div onclick="openPartView('${p.id}')" class="flex-1 min-w-0 cursor-pointer">
                             <div class="flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full shrink-0 ${meta.dot}"></span>
                                 <span class="text-sm font-bold truncate">${escapeHtml(p.name)}</span>

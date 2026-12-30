@@ -9,6 +9,7 @@
         ['delete-cab-modal', () => closeDeleteCabinetModal()],
         ['part-modal', () => closePartModal()],
         ['cabinet-modal', () => closeCabinetModal()],
+        ['view-modal', () => closePartView()],
         ['bin-modal', () => closeBinModal()],
         ['view-settings', () => switchTab('parts')]
     ];
