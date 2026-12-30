@@ -535,6 +535,13 @@
                 <!-- Verstecktes Legacy-Feld für Rückwärtskompatibilität -->
                 <input type="hidden" id="part-spec">
 
+                <!-- Verknüpfte Bauteile -->
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-600 dark:text-slate-400">Passt zu</div>
+                    <div id="link-list" class="flex flex-wrap gap-2"></div>
+                    <select id="link-add" onchange="addLink(this.value)" aria-label="Bauteil verknüpfen" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></select>
+                </div>
+
                 <!-- Lagerorte -->
                 <div class="space-y-2">
                     <div class="text-xs font-semibold text-slate-600 dark:text-slate-400">Lagerorte</div>
@@ -1451,6 +1458,49 @@
             }, 50);
         }
 
+        // ==================== VERKNÜPFUNGEN ("Passt zu") ====================
+        // Jede Verknüpfung steht an beiden Bauteilen: links = [id, ...].
+        let currentLinks = [];
+
+        function setCurrentLinks(links) {
+            currentLinks = (links || []).filter(id => parts.some(p => p.id === id));
+            renderLinkEditor();
+        }
+
+        function renderLinkEditor() {
+            const ownId = document.getElementById('part-id').value;
+            const list = document.getElementById('link-list');
+            list.innerHTML = currentLinks.map(id => `
+                <button type="button" data-link="${escapeHtml(id)}" onclick="removeLink(this.dataset.link)" class="max-w-full px-2.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                    <span class="truncate">${escapeHtml(parts.find(p => p.id === id)?.name || '')}</span> <span class="text-rose-500 font-bold">×</span>
+                </button>`).join('');
+            const others = parts.filter(p => p.id !== ownId && !currentLinks.includes(p.id))
+                .sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
+            document.getElementById('link-add').innerHTML = '<option value="">+ Bauteil verknüpfen…</option>'
+                + others.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+        }
+
+        function addLink(id) {
+            if (id && !currentLinks.includes(id)) currentLinks.push(id);
+            renderLinkEditor();
+        }
+
+        function removeLink(id) {
+            currentLinks = currentLinks.filter(x => x !== id);
+            renderLinkEditor();
+        }
+
+        // Nach dem Speichern die Gegenseite nachziehen.
+        function mirrorLinks(part) {
+            parts.forEach(other => {
+                if (other.id === part.id) return;
+                const linked = (other.links || []).includes(part.id);
+                const wanted = part.links.includes(other.id);
+                if (wanted && !linked) other.links = [...(other.links || []), part.id];
+                else if (!wanted && linked) other.links = other.links.filter(x => x !== part.id);
+            });
+        }
+
         // ==================== BAUTEIL-ANSICHT ====================
         let viewPartId = null;
 
@@ -1480,6 +1530,7 @@
             if (!p) { closePartView(); return; }
 
             const meta = getCategoryMeta(p.category);
+            const linkedParts = (p.links || []).map(id => parts.find(x => x.id === id)).filter(Boolean);
             const isLow = isLowStock(p);
             const heading = text => `<h3 class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">${text}</h3>`;
             const rows = meta.fields.map(f => [f.label, specValueText(f, p.specs)]).filter(([, value]) => value);
@@ -1506,6 +1557,12 @@
                 ${p.attachments?.length ? `<div>${heading('Anhänge')}<div class="space-y-2">${p.attachments.map(a => `
                     <button type="button" data-attachment="${escapeHtml(a.id)}" onclick="Attachments.open(this.dataset.attachment)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold flex items-center gap-2 text-left">
                         <i data-lucide="paperclip" class="w-4 h-4 shrink-0 text-brand-500"></i><span class="truncate">${escapeHtml(a.name || 'Anhang')}</span>
+                    </button>`).join('')}</div></div>` : ''}
+                ${linkedParts.length ? `<div>${heading('Passt zu')}<div class="space-y-2">${linkedParts.map(other => `
+                    <button type="button" data-part="${escapeHtml(other.id)}" onclick="openPartView(this.dataset.part)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center gap-2 text-left">
+                        <span class="w-2 h-2 rounded-full shrink-0 ${getCategoryMeta(other.category).dot}"></span>
+                        <span class="flex-1 min-w-0 text-sm font-semibold truncate">${escapeHtml(other.name)}</span>
+                        <span class="shrink-0 font-mono text-xs font-bold text-brand-700 dark:text-brand-400">${escapeHtml(other.locations[0]?.binCode || '')}</span>
                     </button>`).join('')}</div></div>` : ''}
                 <div>${heading('Lagerorte')}<div class="space-y-2">${p.locations.map((l, i) => `
                     <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
@@ -1768,6 +1825,7 @@
                 document.getElementById('part-notes').value = p.notes || '';
                 currentModalImage = p.image || null;
                 Attachments.setCurrent(p.attachments);
+                setCurrentLinks(p.links);
                 deleteBtn.classList.remove('hidden');
             } else {
                 document.getElementById('part-modal-title').textContent = 'Neues Bauteil';
@@ -1779,6 +1837,7 @@
                 addLocationRow({ cabinetId: presetCabinetId || activeCabinetId, binCode: presetBinCode });
                 currentModalImage = null;
                 Attachments.setCurrent([]);
+                setCurrentLinks([]);
                 deleteBtn.classList.add('hidden');
             }
             updateImagePreview();
@@ -1859,7 +1918,8 @@
                 datasheet: document.getElementById('part-datasheet').value.trim(),
                 notes: document.getElementById('part-notes').value.trim(),
                 image: currentModalImage,
-                attachments: Attachments.getCurrent()
+                attachments: Attachments.getCurrent(),
+                links: [...currentLinks]
             };
 
             if (id) {
@@ -1870,6 +1930,8 @@
                 parts.unshift(newPart);
                 showToast(`In Schublade ${newPart.locations.map(l => l.binCode).join(', ')} abgelegt`);
             }
+
+            mirrorLinks(newPart);
 
             saveData();
             closePartModal();
@@ -1882,6 +1944,7 @@
             if (!id) return;
             openConfirmModal('Bauteil löschen?', 'Möchtest du dieses Bauteil dauerhaft entfernen?', () => {
                 parts = parts.filter(p => p.id !== id);
+                parts.forEach(p => { if (p.links) p.links = p.links.filter(x => x !== id); });
                 saveData();
                 closePartModal();
                 renderAll();
@@ -2024,7 +2087,7 @@
 
         async function exportJSON() {
             const files = await Attachments.exportFiles();
-            downloadFile(JSON.stringify({ version: 9, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
+            downloadFile(JSON.stringify({ version: 10, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
             showToast('JSON-Backup gespeichert');
         }
 
