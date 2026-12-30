@@ -146,3 +146,44 @@ const ResistorTool = (() => {
     window.addEventListener('DOMContentLoaded', init);
     return { setValue, value };
 })();
+
+// Navigation im Reiter "Tools": Menü -> Werkzeug -> (bei Pinouts) Detail.
+const ToolNav = (() => {
+    const TITLES = { resistor: 'Widerstands-Farbringe', pinouts: 'Pinouts' };
+    let current = null;
+    const show = (id, visible) => document.getElementById(id).classList.toggle('hidden', !visible);
+
+    function header(title, back) {
+        document.getElementById('tool-title').textContent = title;
+        document.getElementById('tool-back-label').textContent = back;
+    }
+
+    function open(tool) {
+        current = tool;
+        show('tool-menu', false);
+        show('tool-page', true);
+        Object.keys(TITLES).forEach(name => show(`tool-${name}`, name === tool));
+        header(TITLES[tool], 'Tools');
+        window.scrollTo(0, 0);
+    }
+
+    function home() {
+        Pinouts.showList();
+        current = null;
+        show('tool-page', false);
+        show('tool-menu', true);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('tool-menu').onclick = event => {
+            const button = event.target.closest('[data-tool]');
+            if (button) open(button.dataset.tool);
+        };
+        document.getElementById('tool-back').onclick = () => {
+            if (current === 'pinouts' && Pinouts.showingDetail()) Pinouts.showList();
+            else home();
+        };
+    });
+
+    return { home, header };
+})();

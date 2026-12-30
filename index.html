@@ -235,14 +235,27 @@
         </section>
 
         <!-- TAB: TOOLS -->
-        <section id="view-tools" class="hidden space-y-4 max-w-2xl mx-auto">
-            <details class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm" open>
-                <summary class="flex items-center gap-2 p-4 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
-                    <i data-lucide="palette" class="w-4 h-4 text-brand-500"></i>
-                    <h2 class="text-base font-bold">Widerstands-Farbringe</h2>
-                    <i data-lucide="chevron-down" class="w-4 h-4 ml-auto text-slate-400 transition-transform group-open:rotate-180"></i>
-                </summary>
-                <div class="px-4 pb-4 space-y-4">
+        <section id="view-tools" class="hidden max-w-2xl mx-auto">
+            <div id="tool-menu" class="grid grid-cols-2 gap-3">
+                <button type="button" data-tool="resistor" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-2">
+                    <i data-lucide="palette" class="w-6 h-6 text-brand-500"></i>
+                    <span class="block text-sm font-bold">Widerstands-Farbringe</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Farben in Wert und zurück</span>
+                </button>
+                <button type="button" data-tool="pinouts" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-2">
+                    <i data-lucide="cpu" class="w-6 h-6 text-brand-500"></i>
+                    <span class="block text-sm font-bold">Pinouts</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Anschlussbelegungen nachschlagen</span>
+                </button>
+            </div>
+            <div id="tool-page" class="hidden space-y-3">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="tool-back" class="flex items-center gap-1 pr-3 pl-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i><span id="tool-back-label">Tools</span>
+                    </button>
+                    <h2 id="tool-title" class="text-base font-bold min-w-0 truncate"></h2>
+                </div>
+                <div id="tool-resistor" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-4">
                     <div class="grid grid-cols-3 gap-2 text-xs font-semibold">
                         <button type="button" data-bands="4" class="py-2.5 rounded-xl">4 Ringe</button>
                         <button type="button" data-bands="5" class="py-2.5 rounded-xl">5 Ringe</button>
@@ -269,19 +282,17 @@
                     </div>
                     <div id="res-pickers" class="space-y-3"></div>
                 </div>
-            </details>
-            <details class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                <summary class="flex items-center gap-2 p-4 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
-                    <i data-lucide="cpu" class="w-4 h-4 text-brand-500"></i>
-                    <h2 class="text-base font-bold">Pinouts</h2>
-                    <i data-lucide="chevron-down" class="w-4 h-4 ml-auto text-slate-400 transition-transform group-open:rotate-180"></i>
-                </summary>
-                <div class="px-4 pb-4 space-y-3">
-                    <div id="pin-choices" class="flex flex-wrap gap-2"></div>
-                    <div id="pin-stock" class="space-y-1.5 empty:hidden"></div>
-                    <div id="pin-view" class="space-y-3"></div>
+                <div id="tool-pinouts" class="hidden">
+                    <div id="pin-index" class="space-y-3">
+                        <input type="search" id="pin-search" aria-label="Pinout suchen" placeholder="Suchen: z.B. 7805, NPN, ESP" class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm">
+                        <div id="pin-list" class="space-y-3"></div>
+                    </div>
+                    <div id="pin-detail" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3">
+                        <div id="pin-stock" class="space-y-1.5 empty:hidden"></div>
+                        <div id="pin-view" class="space-y-3"></div>
+                    </div>
                 </div>
-            </details>
+            </div>
         </section>
 
         <!-- TAB 3: EINSTELLUNGEN & EXPORT/IMPORT -->
@@ -1164,6 +1175,7 @@
             });
             document.getElementById('add-part-fab').classList.toggle('hidden', tab === 'settings' || tab === 'tools');
             window.scrollTo({ top: 0, behavior: 'smooth' });
+            ToolNav.home();
             renderAll();
         }
 

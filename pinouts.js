@@ -94,7 +94,7 @@ const Pinouts = (() => {
 
     const LIST = [
         {
-            id: 'lm1117', name: 'LM1117', sub: 'LDO-Regler',
+            id: 'lm1117', group: 'Spannungsregler', name: 'LM1117', sub: 'LDO-Regler',
             match: /1117/,
             render: () => drawings(
                 regulator('SOT-223', 'Fahne oben = VOUT (Pin 2)', ['ADJ/GND', 'VOUT', 'VIN'])
@@ -104,7 +104,7 @@ const Pinouts = (() => {
                 + warning('Die Fahne führt die Ausgangsspannung, nicht GND. TO-252 hat dieselbe Reihenfolge. Nachbauten (z. B. AMS1117) im eigenen Datenblatt gegenprüfen.')
         },
         {
-            id: '78xx', name: '78xx', sub: 'Festspannungsregler',
+            id: '78xx', group: 'Spannungsregler', name: '78xx', sub: 'Festspannungsregler',
             // 78L.. und 78M.. passen bewusst nicht: der 78L.. im TO-92 ist anders belegt.
             match: /(^|[^0-9a-z])(lm|l|mc|ua)?78(05|06|08|09|10|12|15|18|24)/i,
             render: () => drawings(regulator('TO-220', 'Metallfahne = GND (Pin 2)', ['IN', 'GND', 'OUT']))
@@ -113,7 +113,7 @@ const Pinouts = (() => {
                 + warning('Gilt nicht für 78Lxx (kleines TO-92-Gehäuse) und 79xx (negative Spannung): beide sind anders belegt.')
         },
         {
-            id: 'nodemcu', name: 'NodeMCU', sub: 'ESP8266',
+            id: 'nodemcu', group: 'Boards & Module', name: 'NodeMCU', sub: 'ESP8266',
             match: /node\s*-?mcu/i,
             render: () => nodemcu()
                 + facts([['Logikpegel', '3,3 V'], ['Beim Booten', 'D3 und D4 nicht auf GND ziehen, D8 nicht auf 3V3'], ['D0', 'kein PWM, I²C oder Interrupt'],
@@ -121,19 +121,19 @@ const Pinouts = (() => {
                 + warning('* Beim LoLin V3 liegen statt der beiden RSV-Pins oft GND und VU (USB-Spannung). Vor dem Anschließen nachmessen.')
         },
         {
-            id: 'bc547', name: 'BC547', sub: 'NPN-Transistor',
+            id: 'bc547', group: 'Transistoren', name: 'BC547', sub: 'NPN-Transistor',
             match: /bc[\s-]?(546|547|548|549|550)/i,
             render: () => transistor('NPN (BC546–BC550)', [['Spannung CE', 'max. 45 V (BC546: 65 V, BC548/549: 30 V)'], ['Strom', 'max. 100 mA'], ['Verlustleistung', '500 mW']],
                 'A: 110–220, B: 200–450, C: 420–800')
         },
         {
-            id: 'bc557', name: 'BC557', sub: 'PNP-Transistor',
+            id: 'bc557', group: 'Transistoren', name: 'BC557', sub: 'PNP-Transistor',
             match: /bc[\s-]?(556|557|558)/i,
             render: () => transistor('PNP (BC556–BC558)', [['Spannung CE', 'max. −45 V (BC556: −65 V, BC558: −30 V)'], ['Strom', 'max. −100 mA'], ['Verlustleistung', '625 mW']],
                 'je nach Gruppe A, B oder C, 120–800')
         },
         {
-            id: 'l298n', name: 'L298N', sub: 'Motortreiber-Modul',
+            id: 'l298n', group: 'Boards & Module', name: 'L298N', sub: 'Motortreiber-Modul',
             match: /l[\s-]?298|298[\s-]?n/i,
             render: () => l298n()
                 + facts([['+12V', 'Motorspannung, 5–35 V'], ['Strom', 'bis 2 A je Motor (Spitze)'],
@@ -163,33 +163,77 @@ const Pinouts = (() => {
         </details>`;
     }
 
-    // Auswahl im Reiter "Tools": Vorhandenes zuerst.
-    function render() {
-        const sorted = [...LIST].sort((a, b) => (stock(b).length > 0) - (stock(a).length > 0));
-        const current = LIST.find(p => p.id === selected) || sorted[0];
-        selected = current.id;
+    // Liste im Reiter "Tools": nach Gruppen, Vorhandenes zuerst.
+    function renderList() {
+        const query = document.getElementById('pin-search').value.trim().toLowerCase();
+        // Auch Varianten finden: "AMS1117" passt über die Namensregel zum LM1117.
+        const hits = LIST.filter(p => !query || `${p.name} ${p.sub} ${p.group}`.toLowerCase().includes(query) || p.match.test(query));
+        const groups = [...new Set(LIST.map(p => p.group))];
 
-        document.getElementById('pin-choices').innerHTML = sorted.map(p => `
-            <button type="button" data-pinout="${p.id}" aria-pressed="${p === current}" class="px-3 py-2 rounded-xl text-left ${p === current ? 'bg-brand-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">
-                <span class="block text-sm font-bold">${p.name}</span>
-                <span class="block text-[11px] opacity-80">${p.sub}${stock(p).length ? ' · im Bestand' : ''}</span>
-            </button>`).join('');
+        document.getElementById('pin-list').innerHTML = groups.map(group => {
+            const rows = hits.filter(p => p.group === group).sort((a, b) => (stock(b).length > 0) - (stock(a).length > 0));
+            if (!rows.length) return '';
+            return `<div>
+                <h3 class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">${group}</h3>
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">${rows.map(p => `
+                    <button type="button" data-pinout="${p.id}" class="w-full px-3.5 py-3 flex items-center gap-2 text-left">
+                        <span class="flex-1 min-w-0">
+                            <span class="block text-sm font-bold">${p.name}</span>
+                            <span class="block text-[11px] text-slate-500 dark:text-slate-400">${p.sub}</span>
+                        </span>
+                        ${stock(p).length ? '<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">im Bestand</span>' : ''}
+                        <span aria-hidden="true" class="text-slate-400">›</span>
+                    </button>`).join('')}
+                </div>
+            </div>`;
+        }).join('') || '<p class="text-center text-sm text-slate-400 py-6">Kein passendes Pinout.</p>';
+    }
 
+    function renderDetail() {
+        const current = LIST.find(p => p.id === selected);
+        if (!current) return;
         document.getElementById('pin-stock').innerHTML = stock(current).map(p => `
             <button type="button" data-part="${escapeHtml(p.id)}" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center gap-2 text-left text-sm">
                 <span class="flex-1 min-w-0 truncate font-semibold">${escapeHtml(p.name)}</span>
                 <span class="shrink-0 font-mono text-xs font-bold text-brand-700 dark:text-brand-400">${escapeHtml(p.locations[0]?.binCode || '')}</span>
             </button>`).join('');
-
         document.getElementById('pin-view').innerHTML = current.render();
     }
 
+    function render() {
+        renderList();
+        renderDetail();
+    }
+
+    const showingDetail = () => !document.getElementById('pin-detail').classList.contains('hidden');
+
+    function toggle(detail) {
+        document.getElementById('pin-detail').classList.toggle('hidden', !detail);
+        document.getElementById('pin-index').classList.toggle('hidden', detail);
+    }
+
+    function showList() {
+        if (!showingDetail()) return;
+        selected = null;
+        toggle(false);
+        ToolNav.header('Pinouts', 'Tools');
+        window.scrollTo(0, 0);
+    }
+
+    function showDetail(id) {
+        selected = id;
+        const current = LIST.find(p => p.id === id);
+        renderDetail();
+        toggle(true);
+        ToolNav.header(`${current.name} · ${current.sub}`, 'Pinouts');
+        window.scrollTo(0, 0);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('pin-choices').onclick = event => {
+        document.getElementById('pin-search').oninput = renderList;
+        document.getElementById('pin-list').onclick = event => {
             const button = event.target.closest('[data-pinout]');
-            if (!button) return;
-            selected = button.dataset.pinout;
-            render();
+            if (button) showDetail(button.dataset.pinout);
         };
         document.getElementById('pin-stock').onclick = event => {
             const button = event.target.closest('[data-part]');
@@ -197,5 +241,5 @@ const Pinouts = (() => {
         };
     });
 
-    return { render, sectionFor };
+    return { render, sectionFor, showList, showingDetail };
 })();

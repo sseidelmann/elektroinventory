@@ -11,6 +11,8 @@
         ['cabinet-modal', () => closeCabinetModal()],
         ['view-modal', () => closePartView()],
         ['bin-modal', () => closeBinModal()],
+        ['pin-detail', () => Pinouts.showList()],
+        ['tool-page', () => ToolNav.home()],
         ['view-settings', () => switchTab('parts')]
     ];
 
