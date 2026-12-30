@@ -270,6 +270,18 @@
                     <div id="res-pickers" class="space-y-3"></div>
                 </div>
             </details>
+            <details class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <summary class="flex items-center gap-2 p-4 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
+                    <i data-lucide="cpu" class="w-4 h-4 text-brand-500"></i>
+                    <h2 class="text-base font-bold">Pinouts</h2>
+                    <i data-lucide="chevron-down" class="w-4 h-4 ml-auto text-slate-400 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="px-4 pb-4 space-y-3">
+                    <div id="pin-choices" class="flex flex-wrap gap-2"></div>
+                    <div id="pin-stock" class="space-y-1.5 empty:hidden"></div>
+                    <div id="pin-view" class="space-y-3"></div>
+                </div>
+            </details>
         </section>
 
         <!-- TAB 3: EINSTELLUNGEN & EXPORT/IMPORT -->
@@ -1130,6 +1142,7 @@
             renderParts();
             renderCabinetTabs();
             renderCabinetGrid();
+            Pinouts.render();
             lucide.createIcons();
         }
 
@@ -1601,6 +1614,7 @@
                     <button type="button" data-attachment="${escapeHtml(a.id)}" onclick="Attachments.open(this.dataset.attachment)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold flex items-center gap-2 text-left">
                         <i data-lucide="paperclip" class="w-4 h-4 shrink-0 text-brand-500"></i><span class="truncate">${escapeHtml(a.name || 'Anhang')}</span>
                     </button>`).join('')}</div></div>` : ''}
+                ${Pinouts.sectionFor(p)}
                 ${linkedParts.length ? `<div>${heading('Passt zu')}<div class="space-y-2">${linkedParts.map(other => `
                     <button type="button" data-part="${escapeHtml(other.id)}" onclick="openPartView(this.dataset.part)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center gap-2 text-left">
                         <span class="w-2 h-2 rounded-full shrink-0 ${getCategoryMeta(other.category).dot}"></span>
@@ -2219,5 +2233,6 @@
     <script src="drive-sync.js"></script>
     <script src="back-button.js"></script>
     <script src="tools.js"></script>
+    <script src="pinouts.js"></script>
 </body>
 </html>
