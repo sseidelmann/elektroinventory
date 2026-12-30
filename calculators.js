@@ -78,11 +78,13 @@ const Calculators = (() => {
     }
 
     function led() {
-        const supply = num('led-supply'), forward = num('led-forward'), current = num('led-current') / 1000, count = num('led-count');
-        const out = $('led-result');
-        if (!(supply > 0 && forward > 0 && current > 0 && count >= 1)) { out.innerHTML = hint('Bitte alle Felder ausfüllen.'); return; }
+        $('led-result').innerHTML = ledResult(num('led-supply'), num('led-forward'), num('led-current') / 1000, num('led-count'));
+    }
+
+    function ledResult(supply, forward, current, count) {
+        if (!(supply > 0 && forward > 0 && current > 0 && count >= 1)) return hint('Bitte alle Felder ausfüllen.');
         const drop = supply - forward * count;
-        if (!(drop > 0)) { out.innerHTML = hint(`Die Versorgung reicht nicht: ${count} LED(s) brauchen schon ${volt(forward * count)}.`); return; }
+        if (!(drop > 0)) return hint(`Die Versorgung reicht nicht: ${count} LED(s) brauchen schon ${volt(forward * count)}.`);
 
         const exact = drop / current;
         // Aufrunden, damit der Strom nie höher als gewünscht wird.
@@ -92,7 +94,7 @@ const Calculators = (() => {
         const match = [...have.keys()].filter(v => v >= exact * 0.999 && v <= norm * 3).sort((a, b) => a - b)[0];
         const power = drop * flowing(norm);
 
-        out.innerHTML = `
+        return `
             <div class="text-center">
                 <div class="text-2xl font-bold font-mono">${ohm(norm)}</div>
                 <div class="text-xs text-slate-500 dark:text-slate-400">berechnet ${ohm(exact)}, Normwert E12</div>
@@ -101,6 +103,33 @@ const Calculators = (() => {
             ${heading('Aus deinem Bestand')}
             ${match ? partButton(have.get(match), `${ohm(match)} → ${ampere(flowing(match))}`)
                 : '<p class="text-xs text-slate-500">Kein passender Widerstand vorhanden.</p>'}`;
+    }
+
+    // Vorwiderstand direkt in der Ansicht einer LED. IR, RGB und WS2812 (mit eigenem Treiber) nicht.
+    function sectionFor(part) {
+        if (part.category !== 'LED') return '';
+        const color = part.specs?.color || '';
+        if (color === 'IR' || color === 'RGB' || /(^|[^a-z])ir([^a-z]|$)|infrarot|tsal|ws28/i.test(`${part.name} ${part.pkg}`)) return '';
+
+        const first = text => parseFloat(String(text || '').replace(',', '.'));
+        const typical = { Rot: 2, Gelb: 2.1, 'Grün': 2.2, Blau: 3.2, Warmweiß: 3.2, Kaltweiß: 3.2, UV: 3.3 };
+        const forward = first(part.specs?.vf) || typical[color] || 2;
+        const current = first(part.specs?.if_ma) || 10;
+        const input = (name, label, value) => `
+            <label class="block min-w-0"><span class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">${label}</span>
+                <input type="text" inputmode="decimal" data-led="${name}" value="${format(value)}" class="${INPUT}"></label>`;
+
+        return `<details class="group rounded-2xl border border-slate-200 dark:border-slate-800" data-led-calc>
+            <summary class="flex items-center gap-2 px-3.5 py-3 cursor-pointer select-none list-none text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                <i data-lucide="lightbulb" class="w-4 h-4 text-brand-500"></i>Vorwiderstand berechnen
+                <i data-lucide="chevron-down" class="w-4 h-4 ml-auto text-slate-400 transition-transform group-open:rotate-180"></i>
+            </summary>
+            <div class="px-3.5 pb-3.5 space-y-3">
+                <div class="grid grid-cols-3 gap-2">${input('supply', 'Versorgung (V)', 5)}${input('forward', 'Vf (V)', forward)}${input('current', 'Strom (mA)', current)}</div>
+                ${first(part.specs?.vf) ? '' : hint('Keine Flussspannung hinterlegt, Vf ist ein Richtwert.')}
+                <div class="space-y-2" data-led-result aria-live="polite">${ledResult(5, forward, current / 1000, 1)}</div>
+            </div>
+        </details>`;
     }
 
     // ---------- Spannungsteiler ----------
@@ -222,5 +251,17 @@ const Calculators = (() => {
         });
     })();
 
-    return { render };
+    // Die Bauteil-Ansicht wird neu gezeichnet, deshalb hängt der Listener am festen Rahmen.
+    $('view-body').addEventListener('input', event => {
+        const box = event.target.closest('[data-led-calc]');
+        if (!box) return;
+        const value = name => Number(box.querySelector(`[data-led=${name}]`).value.trim().replace(',', '.') || NaN);
+        box.querySelector('[data-led-result]').innerHTML = ledResult(value('supply'), value('forward'), value('current') / 1000, 1);
+    });
+    $('view-body').addEventListener('click', event => {
+        const part = event.target.closest('[data-led-calc] [data-part]');
+        if (part) openPartView(part.dataset.part);
+    });
+
+    return { render, sectionFor };
 })();

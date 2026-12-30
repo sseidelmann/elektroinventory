@@ -1645,6 +1645,7 @@
                     <button type="button" data-attachment="${escapeHtml(a.id)}" onclick="Attachments.open(this.dataset.attachment)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold flex items-center gap-2 text-left">
                         <i data-lucide="paperclip" class="w-4 h-4 shrink-0 text-brand-500"></i><span class="truncate">${escapeHtml(a.name || 'Anhang')}</span>
                     </button>`).join('')}</div></div>` : ''}
+                ${Calculators.sectionFor(p)}
                 ${Pinouts.sectionFor(p)}
                 ${linkedParts.length ? `<div>${heading('Passt zu')}<div class="space-y-2">${linkedParts.map(other => `
                     <button type="button" data-part="${escapeHtml(other.id)}" onclick="openPartView(this.dataset.part)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center gap-2 text-left">
