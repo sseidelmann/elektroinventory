@@ -1,5 +1,5 @@
 const CACHE = 'elektroinventar-v1';
-const SHELL = ['./', 'index.html', 'config.js', 'drive-sync.js', 'attachments.js', 'back-button.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const SHELL = ['./', 'index.html', 'config.js', 'drive-sync.js', 'attachments.js', 'back-button.js', 'tools.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const CDN = [
     'https://cdn.tailwindcss.com/',
     'https://unpkg.com/lucide@latest',
