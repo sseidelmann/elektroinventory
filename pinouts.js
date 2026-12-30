@@ -1,10 +1,12 @@
 // Pinbelegungen für den Reiter "Tools" und die Bauteil-Ansicht.
-// Geprüft an: TI LM1117 (SNOS412Q), TI LM340/LM78xx (SNOSBT0L), NodeMCU DevKit V1.0 (Pinplan und Schaltplan).
+// Geprüft an: TI LM1117 (SNOS412Q), TI LM340/LM78xx (SNOSBT0L),
+// NodeMCU DevKit V1.0 (Pinplan und Schaltplan), onsemi BC546–550 (BC550/D) und BC556–558 (BC556B/D),
+// Handson Technology L298N-Modul (MDU-1049).
 // Neue Einträge nur mit geprüfter Quelle: ein falsches Pinout kann Bauteile zerstören.
 const Pinouts = (() => {
     const text = (x, y, content, extra = '') => `<text x="${x}" y="${y}" text-anchor="middle" fill="currentColor" ${extra}>${content}</text>`;
 
-    // Spannungsregler von vorn: Beschriftung zum Betrachter, Beine nach unten, Pin 1 links.
+    // Bauteile mit drei Beinen von vorn (beim TO-92 die flache, beschriftete Seite): Beschriftung zum Betrachter, Beine nach unten, Pin 1 links.
     function regulator(body, tab, pins) {
         const legs = pins.map((label, i) => {
             const x = 55 + i * 50;
@@ -12,7 +14,9 @@ const Pinouts = (() => {
                 + text(x, 138, i + 1, 'font-size="12" font-weight="700"')
                 + text(x, 154, label, 'font-size="12"');
         }).join('');
-        const top = body === 'TO-220'
+        const top = body === 'TO-92'
+            ? '<path d="M45 90V40Q45 10 75 10H135Q165 10 165 40V90Z" fill="#1e293b"/>'
+            : body === 'TO-220'
             ? '<rect x="35" y="4" width="140" height="30" rx="4" fill="#cbd5e1"/><circle cx="105" cy="19" r="7" fill="#64748b"/><rect x="35" y="30" width="140" height="60" rx="4" fill="#1e293b"/>'
             : '<rect x="75" y="14" width="60" height="22" fill="#cbd5e1"/><rect x="35" y="34" width="140" height="56" rx="4" fill="#1e293b"/>';
         return `<figure class="flex-1 min-w-[9rem] max-w-[14rem]">
@@ -59,6 +63,35 @@ const Pinouts = (() => {
         </div>`;
     }
 
+    function transistor(type, maxima, gain) {
+        return drawings(regulator('TO-92', 'flache Seite zu dir', ['Kollektor', 'Basis', 'Emitter']))
+            + facts([['Typ', type], ...maxima, ['Verstärkung', gain]])
+            + warning('Gilt für BC-Typen im TO-92. Andere Transistoren (z. B. 2N2222, 2N3904) sind oft anders belegt.');
+    }
+
+    // L298N-Modul von oben, Kühlkörper rechts.
+    function l298n() {
+        const label = (x, y, content, anchor = 'start') => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="currentColor" font-size="12">${content}</text>`;
+        const terminal = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#2563eb"/>`;
+        const screw = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#cbd5e1"/>`;
+        const pins = ['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'].map((name, i) => {
+            const y = 133 + i * 15;
+            return `<rect x="86" y="${y - 5}" width="10" height="10" fill="#facc15"/>` + label(72, y + 4, name, 'end');
+        }).join('');
+        return `<svg viewBox="0 0 300 260" class="w-full max-w-sm mx-auto" role="img" aria-label="L298N-Modul: oben OUT1 und OUT2, links 5 V, GND und 12 V, darunter ENA, IN1 bis IN4 und ENB, unten OUT3 und OUT4">
+            <rect x="80" y="30" width="180" height="200" rx="8" fill="#b91c1c"/>
+            <rect x="200" y="70" width="60" height="120" fill="#1e293b"/>
+            <text x="230" y="134" text-anchor="middle" font-size="12" style="fill:#fff">L298N</text>
+            ${terminal(110, 30, 62, 28)}${screw(126, 44)}${screw(156, 44)}${label(141, 20, 'OUT1 · OUT2', 'middle')}
+            ${terminal(80, 45, 28, 78)}${screw(94, 60)}${screw(94, 84)}${screw(94, 108)}
+            ${label(72, 64, '+5V', 'end')}${label(72, 88, 'GND', 'end')}${label(72, 112, '+12V', 'end')}
+            <rect x="116" y="68" width="10" height="24" fill="#0f172a"/>
+            <text x="132" y="84" font-size="11" style="fill:#fff">5V-Jumper</text>
+            ${pins}
+            ${terminal(110, 202, 62, 28)}${screw(126, 216)}${screw(156, 216)}${label(141, 247, 'OUT3 · OUT4', 'middle')}
+        </svg>`;
+    }
+
     const LIST = [
         {
             id: 'lm1117', name: 'LM1117', sub: 'LDO-Regler',
@@ -86,6 +119,29 @@ const Pinouts = (() => {
                 + facts([['Logikpegel', '3,3 V'], ['Beim Booten', 'D3 und D4 nicht auf GND ziehen, D8 nicht auf 3V3'], ['D0', 'kein PWM, I²C oder Interrupt'],
                     ['SD0–SD3, CMD, CLK', 'hängen am Flash, frei lassen']])
                 + warning('* Beim LoLin V3 liegen statt der beiden RSV-Pins oft GND und VU (USB-Spannung). Vor dem Anschließen nachmessen.')
+        },
+        {
+            id: 'bc547', name: 'BC547', sub: 'NPN-Transistor',
+            match: /bc[\s-]?(546|547|548|549|550)/i,
+            render: () => transistor('NPN (BC546–BC550)', [['Spannung CE', 'max. 45 V (BC546: 65 V, BC548/549: 30 V)'], ['Strom', 'max. 100 mA'], ['Verlustleistung', '500 mW']],
+                'A: 110–220, B: 200–450, C: 420–800')
+        },
+        {
+            id: 'bc557', name: 'BC557', sub: 'PNP-Transistor',
+            match: /bc[\s-]?(556|557|558)/i,
+            render: () => transistor('PNP (BC556–BC558)', [['Spannung CE', 'max. −45 V (BC556: −65 V, BC558: −30 V)'], ['Strom', 'max. −100 mA'], ['Verlustleistung', '625 mW']],
+                'je nach Gruppe A, B oder C, 120–800')
+        },
+        {
+            id: 'l298n', name: 'L298N', sub: 'Motortreiber-Modul',
+            match: /l[\s-]?298|298[\s-]?n/i,
+            render: () => l298n()
+                + facts([['+12V', 'Motorspannung, 5–35 V'], ['Strom', 'bis 2 A je Motor (Spitze)'],
+                    ['5V-Jumper gesteckt', 'nur bis 12 V Motorspannung; +5V ist dann Ausgang'], ['5V-Jumper gezogen', '5 V an +5V einspeisen'],
+                    ['ENA / ENB', 'Jumper drauf: volle Drehzahl; ohne Jumper: PWM'],
+                    ['IN1 HIGH, IN2 LOW', 'Motor A vorwärts'], ['IN1 LOW, IN2 HIGH', 'Motor A rückwärts'], ['IN1 = IN2', 'Motor A stoppt'],
+                    ['IN3 / IN4', 'ebenso für Motor B']])
+                + warning('GND des Moduls immer mit GND des Mikrocontrollers verbinden. Es gibt Varianten: vergleiche mit dem Aufdruck auf deinem Modul.')
         }
     ];
 
