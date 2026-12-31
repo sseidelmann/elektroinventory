@@ -228,6 +228,9 @@
                         <h2 class="text-base font-bold flex items-center gap-2" id="active-cabinet-title">Magazin A</h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400" id="active-cabinet-meta">4 Reihen × 4 Spalten (16 Schubladen)</p>
                     </div>
+                    <button onclick="openCabinetModal(activeCabinetId)" class="ml-auto p-2 rounded-xl text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors" title="Magazin bearbeiten" aria-label="Magazin bearbeiten">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
                     <button onclick="deleteActiveCabinetPrompt()" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors" title="Magazin löschen">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
@@ -741,7 +744,7 @@
         <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeCabinetModal()"></div>
         <div class="sheet absolute bottom-0 left-0 right-0 max-w-lg md:max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl p-5 animate-slide-up">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-bold">Neues Lagersystem / Magazin</h2>
+                <h2 class="text-lg font-bold" id="cab-modal-title">Neues Lagersystem / Magazin</h2>
                 <button onclick="closeCabinetModal()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -765,7 +768,7 @@
                         <input type="number" id="cab-cols" required min="1" max="8" value="4" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                     </div>
                 </div>
-                <button type="submit" class="w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md active:scale-[0.98] transition-all">
+                <button type="submit" id="cab-submit" class="w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md active:scale-[0.98] transition-all">
                     Magazin anlegen
                 </button>
             </form>
@@ -2125,9 +2128,17 @@
         }
 
         // ==================== CABINET MODAL ====================
-        function openCabinetModal() {
-            document.getElementById('cab-name').value = '';
-            document.getElementById('cab-prefix').value = String.fromCharCode(65 + cabinets.length);
+        let editCabinetId = null; // null = neues Magazin
+
+        function openCabinetModal(id = null) {
+            const cab = cabinets.find(c => c.id === id);
+            editCabinetId = cab?.id || null;
+            document.getElementById('cab-modal-title').textContent = cab ? 'Magazin bearbeiten' : 'Neues Lagersystem / Magazin';
+            document.getElementById('cab-submit').textContent = cab ? 'Änderungen speichern' : 'Magazin anlegen';
+            document.getElementById('cab-name').value = cab?.name || '';
+            document.getElementById('cab-prefix').value = cab?.prefix || String.fromCharCode(65 + cabinets.length);
+            document.getElementById('cab-rows').value = cab?.rows || 4;
+            document.getElementById('cab-cols').value = cab?.cols || 4;
             document.getElementById('cabinet-modal').classList.remove('hidden');
         }
 
@@ -2144,12 +2155,34 @@
                 rows: Math.min(12, Math.max(1, Number(document.getElementById('cab-rows').value) || 4)),
                 cols: Math.min(8, Math.max(1, Number(document.getElementById('cab-cols').value) || 4))
             };
-            cabinets.push(newCab);
-            activeCabinetId = newCab.id;
+            const existing = cabinets.find(c => c.id === editCabinetId);
+            if (existing) {
+                if (!updateCabinet(existing, { ...newCab, id: existing.id })) return;
+            } else {
+                cabinets.push(newCab);
+                activeCabinetId = newCab.id;
+            }
             saveData();
             closeCabinetModal();
             renderAll();
-            showToast(`Magazin "${newCab.name}" erstellt`);
+            showToast(`Magazin "${newCab.name}" ${existing ? 'gespeichert' : 'erstellt'}`);
+        }
+
+        // Schubladen behalten ihre Position (Reihe.Spalte), nur das Kürzel davor kann wechseln.
+        // Belegte Schubladen dürfen durch Verkleinern nicht wegfallen.
+        function updateCabinet(cab, changed) {
+            const before = getBinCodesForCabinet(cab);
+            const after = getBinCodesForCabinet(changed);
+            const moved = code => `${changed.prefix}-${String(code).split('-').pop()}`;
+            const used = parts.flatMap(p => p.locations).filter(l => l.cabinetId === cab.id && before.includes(l.binCode));
+            const lost = [...new Set(used.map(l => l.binCode).filter(code => !after.includes(moved(code))))].sort();
+            if (lost.length) {
+                showToast(`Erst umräumen, sonst fallen belegte Schubladen weg: ${lost.join(', ')}`);
+                return false;
+            }
+            used.forEach(l => { l.binCode = moved(l.binCode); });
+            Object.assign(cab, changed);
+            return true;
         }
 
         function deleteActiveCabinetPrompt() {

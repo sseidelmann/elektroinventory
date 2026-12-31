@@ -68,6 +68,8 @@ const Labels = (() => {
         let id, code;
         try { [id, code] = [decodeURIComponent(match[1]), decodeURIComponent(match[2])]; } catch { return; }
         const cab = cabinets.find(c => c.id === id);
+        // Wurde das Kürzel des Magazins geändert, gilt die Position auf dem alten Etikett weiter.
+        if (cab) code = `${cab.prefix}-${code.split('-').pop()}`;
         if (!cab || !getBinCodesForCabinet(cab).includes(code)) { showToast('Schublade nicht gefunden, bitte synchronisieren'); return; }
         closePartModal();
         closePartView();
