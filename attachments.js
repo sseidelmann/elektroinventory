@@ -1,4 +1,4 @@
-// Anhänge zu Bauteilen (Pinouts, Schaltpläne, Datenblätter).
+// Anhänge zu Bauteilen und Projekten (Pinouts, Schaltpläne, Datenblätter).
 // Die Dateien sind zu groß für localStorage: sie liegen in IndexedDB und in Drive je als eigene Datei.
 // Am Bauteil steht nur der Verweis: attachments = [{ id, name, type }].
 const Attachments = (() => {
@@ -35,7 +35,7 @@ const Attachments = (() => {
     const get = id => tx('readonly', store => store.get(id));
     const put = (id, blob) => tx('readwrite', store => store.put(blob, id));
 
-    const referenced = () => [...new Map(parts.flatMap(p => p.attachments || []).map(a => [a.id, a])).values()];
+    const referenced = () => [...new Map([...parts, ...projects].flatMap(p => p.attachments || []).map(a => [a.id, a])).values()];
 
     // Sehr große Fotos verkleinern; PNG mit Transparenz bekommt einen weißen Hintergrund.
     async function shrink(file) {
@@ -80,10 +80,9 @@ const Attachments = (() => {
         });
     }
 
-    async function add(event) {
-        const input = event.target;
-        const files = [...input.files];
-        input.value = '';
+    // Speichert ausgewählte Bilder und PDFs und gibt die Verweise darauf zurück.
+    async function store(files) {
+        const saved = [];
         for (const file of files) {
             try {
                 if (!file.type.startsWith('image/') && file.type !== 'application/pdf') { showToast('Nur Bilder und PDFs'); continue; }
@@ -91,11 +90,19 @@ const Attachments = (() => {
                 if (blob.size > MAX_BYTES) { showToast(`${file.name} ist größer als 5 MB`); continue; }
                 const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
                 await put(id, blob);
-                current.push({ id, name: file.name.replace(/\.[^.]+$/, ''), type: blob.type });
+                saved.push({ id, name: file.name.replace(/\.[^.]+$/, ''), type: blob.type });
             } catch (e) {
                 showToast(`${file.name} konnte nicht gespeichert werden`);
             }
         }
+        return saved;
+    }
+
+    async function add(event) {
+        const input = event.target;
+        const files = [...input.files];
+        input.value = '';
+        current.push(...await store(files));
         renderList();
     }
 
@@ -184,5 +191,5 @@ const Attachments = (() => {
         }
     }
 
-    return { setCurrent, getCurrent, add, open, zoom, close, sync, exportFiles, importFiles };
+    return { setCurrent, getCurrent, add, store, open, zoom, close, sync, exportFiles, importFiles };
 })();

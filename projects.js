@@ -1,5 +1,5 @@
 // Projekte im Reiter "Tools": Stücklisten, die ihre Teile reservieren, bis sie abgeschlossen oder gelöscht sind.
-// Projekt = { id, name, notes, done, consumed, items: [{ partId, name, quantity }] }.
+// Projekt = { id, name, notes, done, consumed, items: [{ partId, name, quantity }], attachments }.
 // Ein Eintrag ohne (noch vorhandenes) Bauteil zählt als fehlend.
 const Projects = (() => {
     const $ = id => document.getElementById(id);
@@ -91,6 +91,29 @@ const Projects = (() => {
             </button>`;
     }
 
+    function renderFiles(project) {
+        // Nicht neu zeichnen, während ein Name getippt wird.
+        if ($('project-files').contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+        $('project-files').innerHTML = (project.attachments || []).map((a, i) => `
+            <div class="flex items-center gap-2">
+                <input type="text" data-rename="${i}" value="${escapeHtml(a.name || '')}" aria-label="Name des Anhangs" class="min-w-0 flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                <button type="button" data-file="${escapeHtml(a.id)}" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Ansehen</button>
+                <button type="button" data-unfile="${i}" class="w-8 h-8 text-slate-400 flex items-center justify-center" aria-label="Anhang entfernen"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>`).join('');
+    }
+
+    async function addFiles(event) {
+        const id = openId;
+        const files = [...event.target.files];
+        event.target.value = '';
+        const saved = await Attachments.store(files);
+        // Während des Speicherns kann ein Sync die Liste ersetzt haben.
+        const project = projects.find(p => p.id === id);
+        if (!project || !saved.length) return;
+        project.attachments = [...(project.attachments || []), ...saved];
+        commit();
+    }
+
     function renderActions(project) {
         const plain = `${BUTTON} bg-slate-100 dark:bg-slate-800`;
         const main = `${BUTTON} bg-brand-600 text-white`;
@@ -120,6 +143,7 @@ const Projects = (() => {
             || '<p class="text-xs text-slate-500">Noch keine Teile. Suche unten nach einem Bauteil.</p>';
         $('project-add').classList.toggle('hidden', project.done);
         renderResults();
+        renderFiles(project);
         renderActions(project);
     }
 
@@ -231,12 +255,26 @@ const Projects = (() => {
         };
         $('project-notes').onchange = event => { current().notes = event.target.value; commit(); };
         $('project-search').oninput = renderResults;
+        $('project-file').onchange = addFiles;
+        $('project-files').onchange = event => {
+            const attachment = current()?.attachments[event.target.dataset.rename];
+            if (!attachment) return;
+            attachment.name = event.target.value.trim() || attachment.name;
+            event.target.value = attachment.name;
+            commit();
+        };
         $('project-detail').onclick = event => {
             const project = current();
             const button = event.target.closest('button');
             if (!project || !button) return;
-            const { part, add, step, remove, index, action } = button.dataset;
-            if (part) openPartView(part);
+            const { part, add, step, remove, index, action, file, unfile } = button.dataset;
+            if (file) Attachments.open(file);
+            else if (unfile !== undefined) {
+                openConfirmModal('Anhang entfernen?', 'Er wird aus dem Projekt genommen.', () => {
+                    project.attachments.splice(Number(unfile), 1);
+                    commit();
+                });
+            } else if (part) openPartView(part);
             else if (add !== undefined) addItem(add);
             else if (step) {
                 const item = project.items[index];
