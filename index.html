@@ -47,6 +47,18 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
+        /* QR-Etiketten: auf dem Bildschirm unsichtbar, beim Drucken der einzige Inhalt */
+        #print-sheet { display: none; }
+        @media print {
+            @page { margin: 10mm; }
+            body { background: #fff !important; padding: 0 !important; }
+            body > * { display: none !important; }
+            body > #print-sheet { display: flex !important; flex-wrap: wrap; gap: 4mm; }
+            #print-sheet figure { margin: 0; break-inside: avoid; text-align: center; }
+            #print-sheet figure div { padding: 2mm; border: 0.2mm dashed #999; }
+            #print-sheet svg { display: block; }
+            #print-sheet figcaption { font: 7pt monospace; color: #666; }
+        }
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -247,6 +259,11 @@
                     <span class="block text-sm font-bold">Formelsammlung</span>
                     <span class="block text-[11px] text-slate-500 dark:text-slate-400">Formeln und Tabellen zum Nachschlagen</span>
                 </button>
+                <button type="button" data-tool="labels" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-2">
+                    <i data-lucide="qr-code" class="w-6 h-6 text-brand-500"></i>
+                    <span class="block text-sm font-bold">QR-Etiketten</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Codes für Schubladen drucken</span>
+                </button>
                 <button type="button" data-tool="resistor" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-2">
                     <i data-lucide="palette" class="w-6 h-6 text-brand-500"></i>
                     <span class="block text-sm font-bold">Widerstands-Farbringe</span>
@@ -339,6 +356,20 @@
                 <div id="tool-formulas" class="hidden space-y-3">
                     <input type="search" id="formula-search" aria-label="Formel suchen" placeholder="Suchen: z.B. LED, Kondensator, AWG" class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm">
                     <div id="formula-list" class="space-y-4"></div>
+                </div>
+                <div id="tool-labels" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3">
+                    <select id="label-cabinet" aria-label="Magazin" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></select>
+                    <div class="flex gap-2 text-xs font-semibold">
+                        <button type="button" id="label-all" class="flex-1 py-2 rounded-lg bg-slate-100 dark:bg-slate-800">Alle</button>
+                        <button type="button" id="label-used" class="flex-1 py-2 rounded-lg bg-slate-100 dark:bg-slate-800">Nur belegte</button>
+                        <button type="button" id="label-none" class="flex-1 py-2 rounded-lg bg-slate-100 dark:bg-slate-800">Keine</button>
+                    </div>
+                    <div id="label-bins" class="grid gap-1.5"></div>
+                    <label class="flex items-center justify-between gap-3 text-sm">Größe des QR-Codes (mm)
+                        <input type="text" inputmode="numeric" id="label-size" value="15" class="w-20 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-right">
+                    </label>
+                    <button type="button" id="label-print" class="w-full py-3 rounded-xl bg-brand-600 text-white text-sm font-semibold"></button>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Entlang der gestrichelten Linie ausschneiden. Die Nummer darunter dient nur zum Zuordnen. Im Druckdialog "Tatsächliche Größe" bzw. 100 % wählen.</p>
                 </div>
                 <div id="tool-pinouts" class="hidden">
                     <div id="pin-index" class="space-y-3">
@@ -1221,6 +1252,7 @@
             Pinouts.render();
             Calculators.render();
             Projects.render();
+            Labels.render();
             lucide.createIcons();
         }
 
@@ -2320,5 +2352,8 @@
     <script src="calculators.js"></script>
     <script src="projects.js"></script>
     <script src="formulas.js"></script>
+    <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+    <script src="labels.js"></script>
+    <div id="print-sheet"></div>
 </body>
 </html>
