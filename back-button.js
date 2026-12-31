@@ -12,6 +12,7 @@
         ['view-modal', () => closePartView()],
         ['bin-modal', () => closeBinModal()],
         ['pin-detail', () => Pinouts.showList()],
+        ['project-detail', () => Projects.showList()],
         ['tool-page', () => ToolNav.home()],
         ['view-settings', () => switchTab('parts')]
     ];

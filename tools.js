@@ -149,7 +149,7 @@ const ResistorTool = (() => {
 
 // Navigation im Reiter "Tools": Menü -> Werkzeug -> (bei Pinouts) Detail.
 const ToolNav = (() => {
-    const TITLES = { resistor: 'Widerstands-Farbringe', led: 'LED-Vorwiderstand', divider: 'Spannungsteiler', ohm: 'Ohm & Leistung', pinouts: 'Pinouts' };
+    const TITLES = { projects: 'Projekte', resistor: 'Widerstands-Farbringe', led: 'LED-Vorwiderstand', divider: 'Spannungsteiler', ohm: 'Ohm & Leistung', pinouts: 'Pinouts' };
     let current = null;
     const show = (id, visible) => document.getElementById(id).classList.toggle('hidden', !visible);
 
@@ -170,6 +170,7 @@ const ToolNav = (() => {
 
     function home() {
         Pinouts.showList();
+        Projects.showList();
         current = null;
         show('tool-page', false);
         show('tool-menu', true);
@@ -182,9 +183,10 @@ const ToolNav = (() => {
         };
         document.getElementById('tool-back').onclick = () => {
             if (current === 'pinouts' && Pinouts.showingDetail()) Pinouts.showList();
+            else if (current === 'projects' && Projects.showingDetail()) Projects.showList();
             else home();
         };
     });
 
-    return { home, header };
+    return { open, home, header };
 })();

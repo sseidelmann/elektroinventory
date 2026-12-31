@@ -237,6 +237,11 @@
         <!-- TAB: TOOLS -->
         <section id="view-tools" class="hidden max-w-2xl mx-auto">
             <div id="tool-menu" class="grid grid-cols-2 gap-3">
+                <button type="button" data-tool="projects" class="col-span-2 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-2">
+                    <i data-lucide="clipboard-list" class="w-6 h-6 text-brand-500"></i>
+                    <span class="block text-sm font-bold">Projekte</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Stücklisten mit reservierten Teilen</span>
+                </button>
                 <button type="button" data-tool="resistor" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-2">
                     <i data-lucide="palette" class="w-6 h-6 text-brand-500"></i>
                     <span class="block text-sm font-bold">Widerstands-Farbringe</span>
@@ -300,6 +305,25 @@
                 <div id="tool-led" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3"></div>
                 <div id="tool-divider" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3"></div>
                 <div id="tool-ohm" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3"></div>
+                <div id="tool-projects" class="hidden">
+                    <div id="project-index" class="space-y-3">
+                        <form id="project-new" class="flex gap-2">
+                            <input type="text" id="project-new-name" aria-label="Name des neuen Projekts" placeholder="Neues Projekt, z.B. Rollladensteuerung" class="min-w-0 flex-1 px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm">
+                            <button type="submit" class="shrink-0 px-4 rounded-xl bg-brand-600 text-white text-sm font-semibold">Anlegen</button>
+                        </form>
+                        <div id="project-list" class="space-y-2"></div>
+                    </div>
+                    <div id="project-detail" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3">
+                        <input type="text" id="project-name" aria-label="Projektname" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        <textarea id="project-notes" rows="2" aria-label="Notizen zum Projekt" placeholder="Notizen" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea>
+                        <div id="project-items" class="space-y-2"></div>
+                        <div id="project-add" class="space-y-2">
+                            <input type="search" id="project-search" aria-label="Teil hinzufügen" placeholder="Teil hinzufügen: suchen oder benennen" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            <div id="project-results" class="space-y-1.5"></div>
+                        </div>
+                        <div id="project-actions" class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800"></div>
+                    </div>
+                </div>
                 <div id="tool-pinouts" class="hidden">
                     <div id="pin-index" class="space-y-3">
                         <input type="search" id="pin-search" aria-label="Pinout suchen" placeholder="Suchen: z.B. 7805, NPN, ESP" class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm">
@@ -770,6 +794,7 @@
         const STORAGE_KEY_CABINETS = 'elektroinventar_cabinets_v2';
         const STORAGE_KEY_THEME = 'elektroinventar_theme_v2';
         const STORAGE_KEY_PACKAGES = 'elektroinventar_packages_v1';
+        const STORAGE_KEY_PROJECTS = 'elektroinventar_projects_v1';
 
         // Je Kategorie: Farbe, Felder der Eingabemaske und Standard-Bauformen.
         const CATEGORIES = [
@@ -986,6 +1011,7 @@
         // App-Status
         let cabinets = [];
         let parts = [];
+        let projects = [];
         let activeCategory = 'Alle';
         let onlyLowStock = false;
         let filters = { pkg: '', cabinet: '', specs: {} };
@@ -1146,6 +1172,10 @@
                 packages = normalizePackages(JSON.parse(localStorage.getItem(STORAGE_KEY_PACKAGES)));
             } catch (e) { packages = normalizePackages(); }
 
+            try {
+                projects = JSON.parse(localStorage.getItem(STORAGE_KEY_PROJECTS)) || [];
+            } catch (e) { projects = []; }
+
             populateCategorySelect();
             renderSettingsCategories();
             document.getElementById('pkg-category').innerHTML = document.getElementById('part-category').innerHTML;
@@ -1158,6 +1188,7 @@
                 localStorage.setItem(STORAGE_KEY_CABINETS, JSON.stringify(cabinets));
                 localStorage.setItem(STORAGE_KEY_PARTS, JSON.stringify(parts));
                 localStorage.setItem(STORAGE_KEY_PACKAGES, JSON.stringify(packages));
+                localStorage.setItem(STORAGE_KEY_PROJECTS, JSON.stringify(projects));
                 if (changed) DriveSync.markChanged();
             } catch (e) {
                 showToast('Speicherlimit erreicht! Bitte Fotos verkleinern.');
@@ -1173,6 +1204,7 @@
             renderCabinetGrid();
             Pinouts.render();
             Calculators.render();
+            Projects.render();
             lucide.createIcons();
         }
 
@@ -1411,6 +1443,7 @@
                         <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
                             <div class="flex items-center gap-2">
                                 ${p.datasheet ? `<a href="${escapeHtml(p.datasheet)}" target="_blank" rel="noopener" class="text-[11px] text-brand-600 dark:text-brand-400 font-semibold flex items-center gap-1 hover:underline"><i data-lucide="external-link" class="w-3 h-3"></i>Datasheet</a>` : `<span class="text-[11px] text-slate-400">Min: ${p.minQuantity || 0} Stk.</span>`}
+                                ${Projects.reserved(p.id) ? `<span class="text-[11px] font-semibold text-slate-500">${Projects.reserved(p.id)} reserviert</span>` : ''}
                             </div>
                             ${single
                                 ? quantityControls(p.id, 0, single.quantity, isLow)
@@ -1645,6 +1678,7 @@
                     <button type="button" data-attachment="${escapeHtml(a.id)}" onclick="Attachments.open(this.dataset.attachment)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold flex items-center gap-2 text-left">
                         <i data-lucide="paperclip" class="w-4 h-4 shrink-0 text-brand-500"></i><span class="truncate">${escapeHtml(a.name || 'Anhang')}</span>
                     </button>`).join('')}</div></div>` : ''}
+                ${Projects.sectionFor(p)}
                 ${Calculators.sectionFor(p)}
                 ${Pinouts.sectionFor(p)}
                 ${linkedParts.length ? `<div>${heading('Passt zu')}<div class="space-y-2">${linkedParts.map(other => `
@@ -2176,7 +2210,7 @@
 
         async function exportJSON() {
             const files = await Attachments.exportFiles();
-            downloadFile(JSON.stringify({ version: 10, cabinets, parts, packages, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
+            downloadFile(JSON.stringify({ version: 11, cabinets, parts, packages, projects, files }, null, 2), 'elektroinventar-backup.json', 'application/json');
             showToast('JSON-Backup gespeichert');
         }
 
@@ -2192,6 +2226,7 @@
                         cabinets = data.cabinets;
                         parts = data.parts.map(normalizePart);
                         if (data.packages) packages = normalizePackages(data.packages);
+                        if (data.projects) projects = data.projects;
                         renderPackageSettings();
                         activeCabinetId = cabinets[0]?.id || 'cab-a';
                         saveData();
@@ -2267,5 +2302,6 @@
     <script src="tools.js"></script>
     <script src="pinouts.js"></script>
     <script src="calculators.js"></script>
+    <script src="projects.js"></script>
 </body>
 </html>

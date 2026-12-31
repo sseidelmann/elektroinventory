@@ -88,7 +88,7 @@ const DriveSync = (() => {
 
     async function upload(fileId) {
         const rev = loadState().localRev;
-        const content = JSON.stringify({ version: 10, cabinets, parts, packages });
+        const content = JSON.stringify({ version: 11, cabinets, parts, packages, projects });
         let result;
         if (fileId) {
             result = await request(`${UPLOAD}/${fileId}?uploadType=media&fields=id,md5Checksum`,
@@ -107,6 +107,7 @@ const DriveSync = (() => {
         cabinets = data.cabinets;
         parts = data.parts;
         packages = data.packages;
+        projects = data.projects;
         renderPackageSettings();
         if (!cabinets.some(c => c.id === activeCabinetId)) activeCabinetId = cabinets[0]?.id || 'cab-a';
         saveData(false);
@@ -141,19 +142,23 @@ const DriveSync = (() => {
 
         const data = await request(`${API}/${remote.id}?alt=media`);
         if (!Array.isArray(data.cabinets) || !Array.isArray(data.parts)) throw new Error(`${FILE_NAME} in Drive hat ein ungültiges Format`);
-        if (data.version > 10) throw new Error('Drive enthält ein neueres Format, bitte App neu laden');
+        if (data.version > 11) throw new Error('Drive enthält ein neueres Format, bitte App neu laden');
         data.parts = data.parts.map(normalizePart);
         // Dateien ohne Bauformen (ältere App) lassen die lokale Liste unverändert.
         data.packages = data.packages ? normalizePackages(data.packages) : packages;
+        const remoteHasProjects = Array.isArray(data.projects);
+        if (!remoteHasProjects) data.projects = projects;
 
-        const same = JSON.stringify([data.cabinets, data.parts, data.packages]) === JSON.stringify([cabinets, parts, packages]);
+        const same = JSON.stringify([data.cabinets, data.parts, data.packages, data.projects]) === JSON.stringify([cabinets, parts, packages, projects]);
         // Lokal und in Drive wurde geändert: niemals still überschreiben.
         if (!same && loadState().localRev !== loadState().syncedRev) {
             if (await askConflict(data) === 'local') { await upload(remote.id); return; }
-            localStorage.setItem(KEY_BACKUP, JSON.stringify({ version: 10, cabinets, parts, packages }));
+            localStorage.setItem(KEY_BACKUP, JSON.stringify({ version: 11, cabinets, parts, packages, projects }));
         }
         if (!same || !hasLocalData) applyRemote(data);
         patchState({ fileId: remote.id, md5: remote.md5Checksum, syncedRev: loadState().localRev });
+        // Datei aus einer älteren App: die Projekte dieses Geräts nachtragen.
+        if (!remoteHasProjects && projects.length) await upload(remote.id);
     }
 
     function sync() {
